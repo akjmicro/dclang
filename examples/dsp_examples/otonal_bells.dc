@@ -12,10 +12,12 @@
 0.001 tau_to_alpha  const ATTACK
 1.618033988749895   const PHI
 0.41                const MAX_FM_BRIGHTNESS
+64.0                const MAX_BRIGHTNESS_HZ
+1216.0 3.0 f/       const UPPER_INDEX_ANCHOR_HZ
 
-# y = MAX_FM_BRIGHTNESS / (1 + slope * (harmonic/3 - 1))^2 for harmonics >= 3.
-# Solve for slope at harmonic 19. Below 3, cap brightness at MAX_FM_BRIGHTNESS.
-MAX_FM_BRIGHTNESS 0.29 f/ fsqrt 1.0 f- 19.0 3.0 f/ 1.0 f- f/  const INDEX_SLOPE
+# Fit the inverse-square rolloff to 0.41 at 64 Hz and 0.29 at 405 1/3 Hz.
+MAX_FM_BRIGHTNESS 0.29 f/ fsqrt 1.0 f-
+UPPER_INDEX_ANCHOR_HZ MAX_BRIGHTNESS_HZ f- f/ const INDEX_SLOPE
 
 0   const CYCLE
 1   const OFFSET
@@ -98,16 +100,18 @@ make_reverb_struct bell_reverb
 17.0  6.375 0.75 2.4 make_bell bell3
 19.0  9.125 0.10 2.2 make_bell bell4
 
-: bell_index { harmonic }
-  harmonic 3.0 f/ 1.0 f- dup 0.0 f< if drop 0.0 endif
+: bell_index { hz }
+  hz MAX_BRIGHTNESS_HZ f- dup 0.0 f<
+  if
+    drop MAX_BRIGHTNESS_HZ
+  endif
   INDEX_SLOPE f* 1.0 f+ dup f*
   MAX_FM_BRIGHTNESS swap f/
 ;
 
-: cache_bell { voice harmonic }
+: cache_bell { voice harmonic fundamental }
   speed @ voice CYCLE +@ f/ voice GATE_FREQ +setn!
-  harmonic ROOT 3.0 f/ f* voice PITCH +setn!
-  harmonic bell_index voice INDEX +setn!
+  harmonic fundamental f* voice PITCH +setn!
   voice PAN +@ PI_DIV_2 f* dup
   fcos voice PAN_LEFT +setn!
   fsin voice PAN_RIGHT +setn!
@@ -120,6 +124,10 @@ make_reverb_struct bell_reverb
   table swap +@
 ;
 
+: lower_harmonic { a b }
+  a b f< if a else b endif
+;
+
 : cache_controls
   klang_idx @ BELL_RATIOS LAST_KLANG_INDEX ratio_at cached_bell_ratio !
   commas_idx @ BELL_COMMAS LAST_COMMA_INDEX ratio_at cached_comma !
@@ -130,15 +138,20 @@ make_reverb_struct bell_reverb
   rev_wet @ cached_rev_wet !
   ms_width @ cached_width !
   master_vol @ cached_volume !
-  bell0 otone0 @ cache_bell
-  bell1 otone1 @ cache_bell
-  bell2 otone2 @ cache_bell
-  bell3 otone3 @ cache_bell
-  bell4 otone4 @ cache_bell
+  # Tune the lowest current harmonic to ROOT before the strike's octave choice.
+  otone0 @ otone1 @ lower_harmonic otone2 @ lower_harmonic
+  otone3 @ lower_harmonic otone4 @ lower_harmonic
+  ROOT swap f/ { fundamental }
+  bell0 otone0 @ fundamental cache_bell
+  bell1 otone1 @ fundamental cache_bell
+  bell2 otone2 @ fundamental cache_bell
+  bell3 otone3 @ fundamental cache_bell
+  bell4 otone4 @ fundamental cache_bell
 ;
 
 : strike_bell { voice }
   voice PITCH +@ frand 0.5 f< if 2.0 f* endif
+  dup bell_index voice INDEX +setn!
   cached_bell_ratio @ cached_comma @ f*
   fm_init
   voice MODULATOR +setn!
