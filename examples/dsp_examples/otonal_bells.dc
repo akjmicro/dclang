@@ -1,5 +1,8 @@
-# Otonal Bells, AKA "Bell Study III"
-# Five FM voices with exponential envelopes and independent stereo positions.
+#############################################
+# Otonal Bells, AKA "Bell Study III"        #
+# Five FM voices with exponential envelopes #
+# and independent stereo positions.         #
+#############################################
 
 "dsp.dc" import
 
@@ -8,10 +11,10 @@
 1.0 127.0 f/        const ENV_RETRIGGER_THRESHOLD
 0.001 tau_to_alpha  const ATTACK
 1.618033988749895   const PHI
-1.2                 const MAX_FM_BRIGHTNESS
+0.41                const MAX_FM_BRIGHTNESS
 
-# y = 1.2 / (1 + slope * (harmonic/3 - 1))^2 for harmonics >= 3.
-# Solve for slope at harmonic 19. Below 3, cap brightness at 1.2.
+# y = MAX_FM_BRIGHTNESS / (1 + slope * (harmonic/3 - 1))^2 for harmonics >= 3.
+# Solve for slope at harmonic 19. Below 3, cap brightness at MAX_FM_BRIGHTNESS.
 MAX_FM_BRIGHTNESS 0.29 f/ fsqrt 1.0 f- 19.0 3.0 f/ 1.0 f- f/  const INDEX_SLOPE
 
 0   const CYCLE
@@ -33,7 +36,6 @@ MAX_FM_BRIGHTNESS 0.29 f/ fsqrt 1.0 f- 19.0 3.0 f/ 1.0 f- f/  const INDEX_SLOPE
 # Modulator-to-carrier ratios, selected by the zero-based klang_idx.
 create bell_ratios
   5.0 2.0 f/ ,  5.0 3.0 f/ ,
-
   7.0 2.0 f/ ,  7.0 3.0 f/ ,  7.0 4.0 f/ ,
   8.0 3.0 f/ ,  8.0 5.0 f/ ,
   9.0 4.0 f/ ,  9.0 5.0 f/ ,
