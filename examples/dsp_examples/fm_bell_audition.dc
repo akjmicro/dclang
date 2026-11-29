@@ -8,12 +8,7 @@
 
 # Modulator-to-carrier ratios, selected by the zero-based klang_idx.
 create bell_ratios
-  5.0 2.0 f/ ,  5.0 3.0 f/ ,
-  7.0 2.0 f/ ,  7.0 3.0 f/ ,  7.0 4.0 f/ ,
-  8.0 3.0 f/ ,  8.0 5.0 f/ ,
-  9.0 4.0 f/ ,  9.0 5.0 f/ ,
-  10.0 3.0 f/ ,
-  11.0 3.0 f/ ,  11.0 4.0 f/ ,  11.0 5.0 f/ ,  11.0 6.0 f/ ,  11.0 7.0 f/ ,
+  7.0 2.0 f/ ,  10.0 3.0 f/ ,  11.0 3.0 f/ ,
 var bell_ratios_end
 bell_ratios                        const BELL_RATIOS
 bell_ratios_end BELL_RATIOS - 1 -  const LAST_KLANG_INDEX
@@ -24,7 +19,7 @@ var pitch_hz       64.0 pitch_hz !
 var decay_time      3.0 decay_time !
 var strike_volume   1.0 strike_volume !
 var max_index      0.41 max_index !
-var klang_idx       9.0 klang_idx !
+var klang_idx       1.0 klang_idx !
 var del_fb         0.35 del_fb !
 var del_wet         0.2 del_wet !
 var rev_cf         0.89 rev_cf !
@@ -63,7 +58,7 @@ make_reverb_struct bell_reverb
 ;
 
 : klang_ratio
-  klang_idx @ f>i
+  klang_idx @ 0.5 f+ f>i
   dup 0 < if drop 0 endif
   dup LAST_KLANG_INDEX > if drop LAST_KLANG_INDEX endif
   BELL_RATIOS swap +@

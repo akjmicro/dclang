@@ -8,10 +8,11 @@
 
 256                 const CONTROL_FRAMES
 64.0                const ROOT
-1.0 127.0 f/        const ENV_RETRIGGER_THRESHOLD
+16.0                const SPEED
+1.0 3.0 f/          const MAX_RETRIGGER_THRESHOLD
+1.0 127.0 f/        const MIN_RETRIGGER_THRESHOLD
 0.001 tau_to_alpha  const ATTACK
 1.618033988749895   const PHI
-7.0 tau_to_alpha    const LOW_RELEASE
 0.47                const MAX_FM_BRIGHTNESS
 64.0                const MAX_BRIGHTNESS_HZ
 128.0               const MID_INDEX_ANCHOR_HZ
@@ -42,16 +43,11 @@ UPPER_INDEX_ANCHOR_HZ MAX_BRIGHTNESS_HZ f- f/ const UPPER_INDEX_SLOPE
 12  const VELOCITY
 13  const PAN_LEFT
 14  const PAN_RIGHT
-15  const STRIKE_RELEASE
+15  const OUTPUT_GAIN
 
 # Modulator-to-carrier ratios, selected by the zero-based klang_idx.
 create bell_ratios
-  5.0 2.0 f/ ,  5.0 3.0 f/ ,
-  7.0 2.0 f/ ,  7.0 3.0 f/ ,  7.0 4.0 f/ ,
-  8.0 3.0 f/ ,  8.0 5.0 f/ ,
-  9.0 4.0 f/ ,  9.0 5.0 f/ ,
-  10.0 3.0 f/ ,
-  11.0 3.0 f/ ,  11.0 4.0 f/ ,  11.0 5.0 f/ ,  11.0 6.0 f/ ,  11.0 7.0 f/ ,
+  7.0 2.0 f/ ,  10.0 3.0 f/ ,  11.0 3.0 f/ ,
 var bell_ratios_end
 bell_ratios                        const BELL_RATIOS
 bell_ratios_end BELL_RATIOS - 1 -  const LAST_KLANG_INDEX
@@ -69,24 +65,25 @@ bell_commas                        const BELL_COMMAS
 bell_commas_end BELL_COMMAS - 1 -  const LAST_COMMA_INDEX
 
 # OSC controls. The audio loop uses values sampled every CONTROL_FRAMES.
-var speed        3.0       speed !
-var klang_idx    9.0   klang_idx !
+var space        1.0       space !
+var klang_idx    1.0   klang_idx !
 var commas_idx   0.0  commas_idx !
 var otone0       3.0      otone0 !
 var otone1       7.0      otone1 !
 var otone2      11.0      otone2 !
 var otone3      15.0      otone3 !
 var otone4      19.0      otone4 !
-var del_fb      0.35      del_fb !
-var del_wet      0.2     del_wet !
-var rev_cf      0.89      rev_cf !
-var rev_fb      0.95      rev_fb !
-var rev_wet      0.1     rev_wet !
+var del_fb       0.535    del_fb !
+var del_wet      0.307   del_wet !
+var rev_cf       0.89     rev_cf !
+var rev_fb       0.960    rev_fb !
+var rev_wet      0.205   rev_wet !
 var ms_width     1.0    ms_width !
 var master_vol   0.8  master_vol !
 
 var cached_bell_ratio
 var cached_comma
+var cached_retrigger_threshold
 var cached_del_fb
 var cached_del_wet
 var cached_rev_cf
@@ -98,16 +95,16 @@ var cached_volume
 PHI 0.01 f+ make_delay_line bell_delay
 make_reverb_struct bell_reverb
 
-: make_bell { cycle offset pan release }
-  create cycle , offset , pan , release tau_to_alpha ,
-    0.0 , 0 , 0 , 0.0 , 0.0 , 0.0 , 0.0 , 0.0 , 0.0 , 0.0 , 0.0 , 0.0 ,
+: make_bell { cycle offset pan }
+  create cycle , offset , pan , 0.0 ,
+    0.0 , 0 , 0 , 0.0 , 0.0 , 0.0 , 0.0 , 0.0 , 0.0 , 0.0 , 0.0 , 1.0 ,
 ;
 
-8.0   0.000 0.33 3.0 make_bell bell0
-11.0  2.125 0.66 2.8 make_bell bell1
-13.0  4.125 0.25 2.6 make_bell bell2
-17.0  6.375 0.75 2.4 make_bell bell3
-19.0  9.125 0.10 2.2 make_bell bell4
+8.0   0.000 0.33 make_bell bell0
+11.0  2.125 0.66 make_bell bell1
+13.0  4.125 0.25 make_bell bell2
+17.0  6.375 0.75 make_bell bell3
+19.0  9.125 0.10 make_bell bell4
 
 : bell_index { hz }
   hz MID_INDEX_ANCHOR_HZ f<= if
@@ -125,7 +122,7 @@ make_reverb_struct bell_reverb
 ;
 
 : cache_bell { voice harmonic fundamental }
-  speed @ voice CYCLE +@ f/ voice GATE_FREQ +setn!
+  SPEED voice CYCLE +@ f/ voice GATE_FREQ +setn!
   harmonic fundamental f* voice PITCH +setn!
   voice PAN +@ PI_DIV_2 f* dup
   fcos voice PAN_LEFT +setn!
@@ -144,8 +141,11 @@ make_reverb_struct bell_reverb
 ;
 
 : cache_controls
-  klang_idx @ BELL_RATIOS LAST_KLANG_INDEX ratio_at cached_bell_ratio !
+  klang_idx @ 0.5 f+ BELL_RATIOS LAST_KLANG_INDEX ratio_at cached_bell_ratio !
   commas_idx @ BELL_COMMAS LAST_COMMA_INDEX ratio_at cached_comma !
+  # More space means a lower envelope level before the next strike.
+  1.0 space @ f- MAX_RETRIGGER_THRESHOLD MIN_RETRIGGER_THRESHOLD f- f*
+  MIN_RETRIGGER_THRESHOLD f+ cached_retrigger_threshold !
   del_fb @ dup 0.98 f> if drop 0.98 endif cached_del_fb !
   del_wet @ cached_del_wet !
   rev_cf @ cached_rev_cf !
@@ -164,18 +164,41 @@ make_reverb_struct bell_reverb
   bell4 otone4 @ fundamental cache_bell
 ;
 
+: pitch_fraction { hz low high }
+  hz low f- high low f- f/
+  dup 0.0 f< if drop 0.0 endif
+  dup 1.0 f> if drop 1.0 endif
+;
+
+: min_strike
+  64.0 260.0 pitch_fraction -0.42 f* 0.59 f+
+;
+
+: bell_decay_time
+  64.0 1024.0 pitch_fraction -5.0 f* 7.0 f+
+;
+
+: bell_output_gain
+  64.0 512.0 pitch_fraction -0.74 f* 1.4 f+
+;
+
+: bell_release
+  # Approximate 1 - exp(-x) by x / (1 + x/2), as in FM Bell Audition.
+  1.0 swap bell_decay_time SAMPLE_RATE i>f f* f/
+  dup 0.5 f* 1.0 f+ f/
+;
+
 : strike_bell { voice }
   voice PITCH +@ frand 0.5 f< if 2.0 f* endif
   dup bell_index voice INDEX +setn!
-  # Allow for rounding when the lowest harmonic is normalized to 64 Hz.
-  dup MAX_BRIGHTNESS_HZ 0.0001 f+ f<=
-  if LOW_RELEASE else voice RELEASE +@ endif
-  voice STRIKE_RELEASE +setn!
+  dup bell_release voice RELEASE +setn!
+  dup bell_output_gain voice OUTPUT_GAIN +setn!
+  dup
   cached_bell_ratio @ cached_comma @ f*
   fm_init
   voice MODULATOR +setn!
   voice CARRIER +setn!
-  frand 0.47 f* 0.53 f+ voice VELOCITY +setn!
+  min_strike dup 1.0 swap f- frand f* f+ voice VELOCITY +setn!
 ;
 
 : bell_gate { voice high }
@@ -183,7 +206,7 @@ make_reverb_struct bell_reverb
   # pulse cannot become a strike if the envelope later crosses the threshold.
   high if
     voice PREV_GATE +@ 0 = if
-      voice ENV +@ ENV_RETRIGGER_THRESHOLD f<=
+      voice ENV +@ cached_retrigger_threshold @ f<=
       dup voice ACCEPTED_GATE +setn!
       if voice strike_bell endif
     endif
@@ -197,7 +220,7 @@ make_reverb_struct bell_reverb
 : bell_signal { voice env }
   voice CARRIER +@ voice MODULATOR +@
   voice INDEX +@ env dup f* f*
-  fm_steps env f* 0.2 f*
+  fm_steps env f* 0.2 f* voice OUTPUT_GAIN +@ f*
   dup voice PAN_LEFT +@ f* lchan @ f+ lchan !
       voice PAN_RIGHT +@ f* rchan @ f+ rchan !
 ;
@@ -206,7 +229,7 @@ make_reverb_struct bell_reverb
   0.001 voice GATE_FREQ +@ gate 0.0 f>
   now voice OFFSET +@ f>= and
   voice swap bell_gate
-  voice ENV + ATTACK voice STRIKE_RELEASE +@ port
+  voice ENV + ATTACK voice RELEASE +@ port
   voice swap bell_signal
 ;
 
