@@ -47,6 +47,8 @@ static unsigned int receiverPort;
 static int receiverSocket = -1;
 static pthread_t receiverThread;
 static std::atomic<bool> receiverRunning{false};
+static std::atomic<bool> playbackStarted{false};
+static bool waitForOsc;
 static std::vector<float> block;
 
 static uint32_t floatToBits(float value)
@@ -151,12 +153,14 @@ static void acceptPacket(const unsigned char *packet, size_t bytes,
             value = control->maximum;
         control->bits.store(floatToBits(value), std::memory_order_release);
         control->revision.fetch_add(1, std::memory_order_release);
+        playbackStarted.store(true, std::memory_order_release);
     } else if (strcmp(types, ",s") == 0) {
         size_t valueSize = oscStringSize(packet, bytes, argument);
         if (!valueSize || strcmp(reinterpret_cast<const char *>(packet + argument),
                                  "get") != 0)
             return;
         if (control) {
+            playbackStarted.store(true, std::memory_order_release);
             sendControlDescription(control, peer);
             return;
         }
@@ -164,8 +168,10 @@ static void acceptPacket(const unsigned char *packet, size_t bytes,
         for (size_t i = 0; i < controlCount; ++i) {
             const char *endpoint = controls[i].path;
             if (strcmp(path, "/") == 0 ||
-                (strncmp(path, endpoint, prefixLength) == 0 && endpoint[prefixLength] == '/'))
+                (strncmp(path, endpoint, prefixLength) == 0 && endpoint[prefixLength] == '/')) {
+                playbackStarted.store(true, std::memory_order_release);
                 sendControlDescription(&controls[i], peer);
+            }
         }
     }
 }
@@ -218,6 +224,13 @@ static bool loadControls()
             ++cursor;
         if (*cursor == '#' || *cursor == '\n' || *cursor == '\0')
             continue;
+        constexpr char waitDirective[] = "wait-for-osc";
+        constexpr size_t waitLength = sizeof(waitDirective) - 1;
+        if (strncmp(cursor, waitDirective, waitLength) == 0 &&
+            cursor[waitLength + strspn(cursor + waitLength, " \t\r\n")] == '\0') {
+            waitForOsc = true;
+            continue;
+        }
         if (controlCount == MAX_CONTROLS) {
             rt_fprintf(stderr, "%s: too many controls (maximum %u)\n",
                        path.c_str(), static_cast<unsigned int>(MAX_CONTROLS));
@@ -307,8 +320,10 @@ bool setup(BelaContext *context, void *)
     block.resize(2 * context->audioFrames);
     dclang2c_init();
     controlCount = 0;
+    waitForOsc = false;
     if (!loadControls())
         return false;
+    playbackStarted.store(!waitForOsc, std::memory_order_relaxed);
     if (!startReceiver()) {
         rt_fprintf(stderr, "Unable to start OSC receiver on UDP port %u: %s\n",
                    receiverPort, strerror(errno));
@@ -320,6 +335,13 @@ bool setup(BelaContext *context, void *)
 
 void render(BelaContext *context, void *)
 {
+    if (!playbackStarted.load(std::memory_order_acquire)) {
+        for (unsigned int frame = 0; frame < context->audioFrames; ++frame) {
+            audioWrite(context, frame, 0, 0.0f);
+            audioWrite(context, frame, 1, 0.0f);
+        }
+        return;
+    }
     for (size_t i = 0; i < controlCount; ++i) {
         const uint32_t revision =
             controls[i].revision.load(std::memory_order_acquire);

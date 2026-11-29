@@ -85,21 +85,22 @@ bell_commas                        const BELL_COMMAS
 bell_commas_end BELL_COMMAS - 1 -  const LAST_COMMA_INDEX
 
 # OSC controls. The audio loop uses values sampled every CONTROL_FRAMES.
-var space        1.0       space !
-var klang_idx    1.0   klang_idx !
-var commas_idx   0.0  commas_idx !
-var otone0       3.0      otone0 !
-var otone1       7.0      otone1 !
-var otone2      11.0      otone2 !
-var otone3      15.0      otone3 !
-var otone4      19.0      otone4 !
-var del_fb       0.535    del_fb !
-var del_wet      0.307   del_wet !
-var rev_cf       0.89     rev_cf !
-var rev_fb       0.960    rev_fb !
-var rev_wet      0.205   rev_wet !
-var ms_width     1.0    ms_width !
-var master_vol   0.8  master_vol !
+var root        22.7555      root !
+var space        0.79       space !
+var klang_idx    0.0    klang_idx !
+var commas_idx   9.0   commas_idx !
+var otone0       3.0       otone0 !
+var otone1       7.0       otone1 !
+var otone2      11.0       otone2 !
+var otone3      15.0       otone3 !
+var otone4      19.0       otone4 !
+var del_fb       0.6377    del_fb !
+var del_wet      0.307    del_wet !
+var rev_cf       0.835     rev_cf !
+var rev_fb       0.9763    rev_fb !
+var rev_wet      0.1417   rev_wet !
+var ms_width     1.0     ms_width !
+var master_vol   1.0   master_vol !
 
 var cached_bell_ratio
 var cached_comma
@@ -141,9 +142,9 @@ make_reverb_struct bell_reverb
   1.0 f+ dup f* f/
 ;
 
-: cache_bell { voice harmonic fundamental }
+: cache_bell { voice harmonic }
   SPEED voice CYCLE +@ f/ voice GATE_FREQ +setn!
-  harmonic fundamental f* voice PITCH +setn!
+  root @ harmonic fround i>f f* voice PITCH +setn!
   voice PAN +@ PI_DIV_2 f* dup
   fcos voice PAN_LEFT +setn!
   fsin voice PAN_RIGHT +setn!
@@ -154,10 +155,6 @@ make_reverb_struct bell_reverb
   dup 0 < if drop 0 endif
   dup last_index > if drop last_index endif
   table swap +@
-;
-
-: lower_harmonic { a b }
-  a b f< if a else b endif
 ;
 
 : cache_controls
@@ -172,16 +169,12 @@ make_reverb_struct bell_reverb
   rev_fb @ cached_rev_fb !
   rev_wet @ cached_rev_wet !
   ms_width @ cached_width !
-  master_vol @ MASTER_GAIN f* cached_volume !
-  # Tune the lowest current harmonic to ROOT before the strike's octave choice.
-  otone0 @ otone1 @ lower_harmonic otone2 @ lower_harmonic
-  otone3 @ lower_harmonic otone4 @ lower_harmonic
-  ROOT swap f/ { fundamental }
-  bell0 otone0 @ fundamental cache_bell
-  bell1 otone1 @ fundamental cache_bell
-  bell2 otone2 @ fundamental cache_bell
-  bell3 otone3 @ fundamental cache_bell
-  bell4 otone4 @ fundamental cache_bell
+  master_vol @ dup f* MASTER_GAIN f* cached_volume !
+  bell0 otone0 @ cache_bell
+  bell1 otone1 @ cache_bell
+  bell2 otone2 @ cache_bell
+  bell3 otone3 @ cache_bell
+  bell4 otone4 @ cache_bell
 ;
 
 : pitch_fraction { hz low high }
