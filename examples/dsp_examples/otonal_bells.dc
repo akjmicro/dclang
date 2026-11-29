@@ -1,145 +1,213 @@
-############################################
-# Otonal Bells, AKA "Bell Study III"       #
-# (Bell study I & II were done in csound!) #
-#                                          #
-# Six FM voices, exponential AR envelopes, #
-# independent stereo positions.            #
-############################################
+# Otonal Bells, AKA "Bell Study III"
+# Five FM voices with exponential envelopes and independent stereo positions.
 
 "dsp.dc" import
 
-3 const SPEED
+# OSC controls. The audio loop uses values sampled every CONTROL_FRAMES.
+var speed         3.0 speed !
+var klang_idx    9.0 klang_idx !
+var commas_idx    0.0 commas_idx !
+var otone0        3.0 otone0 !
+var otone1        7.0 otone1 !
+var otone2       11.0 otone2 !
+var otone3       15.0 otone3 !
+var otone4       19.0 otone4 !
+var del_fb        0.35 del_fb !
+var del_wet       0.2 del_wet !
+var rev_cf        0.89 rev_cf !
+var rev_fb        0.95 rev_fb !
+var rev_wet       0.1 rev_wet !
+var ms_width      1.0 ms_width !
+var master_vol    0.8 master_vol !
 
-# Can of course change these to be what one likes
-# or is in the mood for...was, at one point
-# 19:23:29:31:37:41, for example
-256.0 2.0 4.0 f/ f* const ROOT
-3   const OTONE0
-5   const OTONE1
-7   const OTONE2
-9   const OTONE3
-11   const OTONE4
-15   const OTONE5
+256 const CONTROL_FRAMES
+64.0 const ROOT
+# Modulator-to-carrier ratios, selected by the zero-based klang_idx.
+create bell_ratios
+  5.0 2.0 f/ ,  5.0 3.0 f/ ,
 
-10.0 3.0 f/ const BELL_RATIO
+  7.0 2.0 f/ ,  7.0 3.0 f/ ,  7.0 4.0 f/ ,
+  8.0 3.0 f/ ,  8.0 5.0 f/ ,
+  9.0 4.0 f/ ,  9.0 5.0 f/ ,
+  10.0 3.0 f/ ,
+  11.0 3.0 f/ ,  11.0 4.0 f/ ,  11.0 5.0 f/ ,  11.0 6.0 f/ ,  11.0 7.0 f/ ,
+var bell_ratios_end
+bell_ratios const BELL_RATIOS
+bell_ratios_end BELL_RATIOS - 1 - const LAST_KLANG_INDEX
+# Unison, then descending squares with mediants between adjacent commas.
+create bell_commas
+    1.0   1.0 f/ ,
+  121.0 120.0 f/ ,  221.0 219.0 f/ ,
+  100.0  99.0 f/ ,  181.0 179.0 f/ ,
+   81.0  80.0 f/ ,  145.0 143.0 f/ ,
+   64.0  63.0 f/ ,  113.0 111.0 f/ ,
+   49.0  48.0 f/ ,
+var bell_commas_end
+bell_commas const BELL_COMMAS
+bell_commas_end BELL_COMMAS - 1 - const LAST_COMMA_INDEX
 
-# flip between two octaves, for interest
-var oct0   frand 2.0 f* fceil     oct0 !
-var oct1   frand 2.0 f* fceil     oct1 !
-var oct2   frand 2.0 f* fceil     oct2 !
-var oct3   frand 2.0 f* fceil     oct3 !
-var oct4   frand 2.0 f* fceil     oct4 !
-var oct5   frand 2.0 f* fceil     oct5 !
+1.0 127.0 f/ const ENV_RETRIGGER_THRESHOLD
+0.001 tau_to_alpha const ATTACK
+1.618033988749895 const PHI
+PHI 0.01 f+ make_delay_line bell_delay
+make_reverb_struct bell_reverb
 
-var det0   frand 0.04 f* 0.02 f- det0 !
-var det1   frand 0.04 f* 0.02 f- det1 !
-var det2   frand 0.04 f* 0.02 f- det2 !
-var det3   frand 0.04 f* 0.02 f- det3 !
-var det4   frand 0.04 f* 0.02 f- det4 !
-var det5   frand 0.04 f* 0.02 f- det5 !
+1.2 const MAX_FM_BRIGHTNESS
 
-#"Made it" print cr
+# y = 1.2 / (1 + slope * (harmonic/3 - 1))^2 for harmonics >= 3.
+# Solve for slope at harmonic 19. Below 3, cap brightness at 1.2.
+MAX_FM_BRIGHTNESS 0.29 f/ fsqrt 1.0 f- 19.0 3.0 f/ 1.0 f- f/ const INDEX_SLOPE
 
-var vol0   frand 0.75 f* 0.25 f+ vol0 !
-var vol1   frand 0.75 f* 0.25 f+ vol1 !
-var vol2   frand 0.75 f* 0.25 f+ vol2 !
-var vol3   frand 0.75 f* 0.25 f+ vol3 !
-var vol4   frand 0.75 f* 0.25 f+ vol4 !
-var vol5   frand 0.75 f* 0.25 f+ vol5 !
+var cached_bell_ratio
+var cached_comma
+var cached_del_fb
+var cached_del_wet
+var cached_rev_cf
+var cached_rev_fb
+var cached_rev_wet
+var cached_width
+var cached_volume
 
-# One persistent envelope state per voice.
-var bell_env0
-var bell_env1
-var bell_env2
-var bell_env3
-var bell_env4
-var bell_env5
+0  const CYCLE
+1  const OFFSET
+2  const PAN
+3  const RELEASE
+4  const ENV
+5  const PREV_GATE
+6  const ACCEPTED_GATE
+7  const GATE_FREQ
+8  const INDEX
+9  const PITCH
+10 const CARRIER
+11 const MODULATOR
+12 const VELOCITY
+13 const PAN_LEFT
+14 const PAN_RIGHT
 
-# Attack/release coefficients, calculated once.
-0.001 tau_to_alpha const ATT0
-3.0   tau_to_alpha const REL0
-0.001 tau_to_alpha const ATT1
-2.8   tau_to_alpha const REL1
-0.001 tau_to_alpha const ATT2
-2.6   tau_to_alpha const REL2
-0.001 tau_to_alpha const ATT3
-2.4   tau_to_alpha const REL3
-0.001 tau_to_alpha const ATT4
-2.2   tau_to_alpha const REL4
-0.001 tau_to_alpha const ATT5
-2.0   tau_to_alpha const REL5
-
-#"About to define bell_fm" print cr
-: bell_fm { envin cyc h oct d }
-    #"Here in bell_fm" print cr
-    t cyc SPEED i>f f/ seconds2samples % 0 =
-    if
-      frand 2.0 f* fceil oct !
-      frand 0.04 f* 0.02 f- d !
-    endif
-    h i>f ROOT f* oct @ i>f f* OTONE0 i>f f/
-      BELL_RATIO d @ f+
-        0.3 envin dup f* f*
-    fm
+: make_bell { cycle offset pan release }
+  create cycle , offset , pan , release tau_to_alpha ,
+    0.0 , 0 , 0 , 0.0 , 0.0 , 0.0 , 0.0 , 0.0 , 0.0 , 0.0 , 0.0 ,
 ;
 
-#"About to define bell_env" print cr
-: bell_env { cyc off v mem att_a rel_a }
-  #"Here in bell_env" print cr
-  t cyc SPEED i>f f/ seconds2samples % 0 =
-  if
-    frand 0.75 f* 0.25 f+ v !
+8.0   0.000 0.33 3.0 make_bell bell0
+11.0  2.125 0.66 2.8 make_bell bell1
+13.0  4.125 0.25 2.6 make_bell bell2
+17.0  6.375 0.75 2.4 make_bell bell3
+19.0  9.125 0.10 2.2 make_bell bell4
+
+: bell_index { harmonic }
+  harmonic 3.0 f/ 1.0 f- dup 0.0 f< if drop 0.0 endif
+  INDEX_SLOPE f* 1.0 f+ dup f*
+  MAX_FM_BRIGHTNESS swap f/
+;
+
+: cache_bell { voice harmonic }
+  speed @ voice CYCLE +@ f/ voice GATE_FREQ +setn!
+  harmonic ROOT 3.0 f/ f* voice PITCH +setn!
+  harmonic bell_index voice INDEX +setn!
+  voice PAN +@ PI_DIV_2 f* dup
+  fcos voice PAN_LEFT +setn!
+  fsin voice PAN_RIGHT +setn!
+;
+
+: ratio_at { index table last_index }
+  index f>i
+  dup 0 < if drop 0 endif
+  dup last_index > if drop last_index endif
+  table swap +@
+;
+
+: cache_controls
+  klang_idx @ BELL_RATIOS LAST_KLANG_INDEX ratio_at cached_bell_ratio !
+  commas_idx @ BELL_COMMAS LAST_COMMA_INDEX ratio_at cached_comma !
+  del_fb @ dup 0.98 f> if drop 0.98 endif cached_del_fb !
+  del_wet @ cached_del_wet !
+  rev_cf @ cached_rev_cf !
+  rev_fb @ cached_rev_fb !
+  rev_wet @ cached_rev_wet !
+  ms_width @ cached_width !
+  master_vol @ cached_volume !
+  bell0 otone0 @ cache_bell
+  bell1 otone1 @ cache_bell
+  bell2 otone2 @ cache_bell
+  bell3 otone3 @ cache_bell
+  bell4 otone4 @ cache_bell
+;
+
+: strike_bell { voice }
+  voice PITCH +@ frand 0.5 f< if 2.0 f* endif
+  cached_bell_ratio @ cached_comma @ f*
+  fm_init
+  voice MODULATOR +setn!
+  voice CARRIER +setn!
+  frand 0.75 f* 0.25 f+ voice VELOCITY +setn!
+;
+
+: bell_gate { voice high }
+  # Keep the acceptance decision for the entire pulse. A rejected
+  # pulse cannot become a strike if the envelope later crosses the threshold.
+  high if
+    voice PREV_GATE +@ 0 = if
+      voice ENV +@ ENV_RETRIGGER_THRESHOLD f<=
+      dup voice ACCEPTED_GATE +setn!
+      if voice strike_bell endif
+    endif
+  else
+    0 voice ACCEPTED_GATE +setn!
   endif
-  0.001
-    SPEED i>f cyc f/
-  gate
-    v @
-  f*
-  t i>f INV_SAMPLE_RATE f* off f<
-  if
-    drop 0.0
-  endif
-  mem att_a rel_a port
+  high voice PREV_GATE +setn!
+  voice ACCEPTED_GATE +@ if voice VELOCITY +@ else 0.0 endif
+;
+
+: bell_signal { voice env }
+  voice CARRIER +@ voice MODULATOR +@
+  voice INDEX +@ env dup f* f*
+  fm_steps env f* 0.2 f*
+  dup voice PAN_LEFT +@ f* lchan @ f+ lchan !
+      voice PAN_RIGHT +@ f* rchan @ f+ rchan !
+;
+
+: render_bell { voice now }
+  0.001 voice GATE_FREQ +@ gate 0.0 f>
+  now voice OFFSET +@ f>= and
+  voice swap bell_gate
+  voice ENV + ATTACK voice RELEASE +@ port
+  voice swap bell_signal
+;
+
+: bell_echo { left right echo }
+  left right f+ 0.5 f* echo cached_del_fb @ f* f+ bell_delay delay_write
+  echo cached_del_wet @ f* dup left f+ swap right f+
+;
+
+: mix_reverb { left right rev_l rev_r }
+  left rev_l cached_rev_wet @ f* f+
+  right rev_r cached_rev_wet @ f* f+
+;
+
+: bell_effects
+  bell_delay PHI delay_read bell_echo
+  2dup bell_reverb cached_rev_cf @ cached_rev_fb @ reverb
+  mix_reverb
+;
+
+: bell_output { left right }
+  left right f+ 0.5 f*
+  left right f- 0.5 f* cached_width @ f*
+  { mid side }
+  mid side f+ cached_volume @ f*
+  mid side f- cached_volume @ f*
 ;
 
 : render_frame
-      8.0   0.000 vol0 bell_env0 ATT0 REL0 bell_env
-        dup 8.0   OTONE0 oct0 det0 bell_fm
-      f*
-      0.2 f*
-        0.33
-    panmix
-      11.0  2.125 vol1 bell_env1 ATT1 REL1 bell_env
-        dup 11.0  OTONE1 oct1 det1 bell_fm
-      f*
-      0.2 f*
-        0.66
-    panmix
-      13.0  4.125 vol2 bell_env2 ATT2 REL2 bell_env
-        dup 13.0  OTONE2 oct2 det2 bell_fm
-      f*
-      0.2 f*
-        0.25
-    panmix
-      17.0  6.375 vol3 bell_env3 ATT3 REL3 bell_env
-        dup 17.0  OTONE3 oct3 det3 bell_fm
-      f*
-      0.2 f*
-        0.75
-    panmix
-      19.0  9.125 vol4 bell_env4 ATT4 REL4 bell_env
-        dup 19.0  OTONE4 oct4 det4 bell_fm
-      f*
-      0.2 f*
-        0.10
-    panmix
-      23.0 12.125 vol5 bell_env5 ATT5 REL5 bell_env
-        dup 23.0 OTONE5 oct5 det5 bell_fm
-      f*
-      0.2 f*
-        0.90
-    panmix
-  lcget rcget
+  t CONTROL_FRAMES 1 - and 0 = if cache_controls endif
+  t i>f INV_SAMPLE_RATE f* { now }
+  bell0 now render_bell
+  bell1 now render_bell
+  bell2 now render_bell
+  bell3 now render_bell
+  bell4 now render_bell
+  lcget rcget bell_effects bell_output
   t+
 ;
 
