@@ -20,14 +20,33 @@
 1216.0 3.0 f/       const UPPER_INDEX_ANCHOR_HZ
 1.8                 const MASTER_GAIN
 
+# Pitch-dependent velocity, decay and output gain.
+64.0                const MIN_STRIKE_LOW_HZ
+260.0               const MIN_STRIKE_HIGH_HZ
+0.59                const MIN_STRIKE_LOW
+0.17                const MIN_STRIKE_HIGH
+64.0                const DECAY_LOW_HZ
+1024.0              const DECAY_HIGH_HZ
+7.0                 const DECAY_LOW_SECONDS
+2.0                 const DECAY_HIGH_SECONDS
+64.0                const OUTPUT_GAIN_LOW_HZ
+512.0               const OUTPUT_GAIN_HIGH_HZ
+1.4                 const OUTPUT_GAIN_LOW
+0.66                const OUTPUT_GAIN_HIGH
+1.10                const BASS_GAIN_LOW
+1.0                 const BASS_GAIN_HIGH
+
 # Fit separate inverse-square segments through 64, 128 and 405 1/3 Hz.
 MAX_FM_BRIGHTNESS MID_INDEX f/ fsqrt 1.0 f-
-MID_INDEX_ANCHOR_HZ MAX_BRIGHTNESS_HZ f- f/ const LOW_INDEX_SLOPE
+  MID_INDEX_ANCHOR_HZ MAX_BRIGHTNESS_HZ f-
+f/                  const LOW_INDEX_SLOPE
 MID_INDEX 0.29 f/ fsqrt 1.0 f-
-UPPER_INDEX_ANCHOR_HZ MID_INDEX_ANCHOR_HZ f- f/ const MID_INDEX_SLOPE
+  UPPER_INDEX_ANCHOR_HZ MID_INDEX_ANCHOR_HZ f-
+f/                  const MID_INDEX_SLOPE
 # Keep the earlier rolloff from the upper anchor onward.
 0.41 0.29 f/ fsqrt 1.0 f-
-UPPER_INDEX_ANCHOR_HZ MAX_BRIGHTNESS_HZ f- f/ const UPPER_INDEX_SLOPE
+  UPPER_INDEX_ANCHOR_HZ MAX_BRIGHTNESS_HZ f-
+f/                  const UPPER_INDEX_SLOPE
 
 0   const CYCLE
 1   const OFFSET
@@ -172,17 +191,20 @@ make_reverb_struct bell_reverb
 ;
 
 : min_strike
-  64.0 260.0 pitch_fraction -0.42 f* 0.59 f+
+  MIN_STRIKE_LOW_HZ MIN_STRIKE_HIGH_HZ pitch_fraction
+  MIN_STRIKE_HIGH MIN_STRIKE_LOW f- f* MIN_STRIKE_LOW f+
 ;
 
 : bell_decay_time
-  64.0 1024.0 pitch_fraction -5.0 f* 7.0 f+
+  DECAY_LOW_HZ DECAY_HIGH_HZ pitch_fraction
+  DECAY_HIGH_SECONDS DECAY_LOW_SECONDS f- f* DECAY_LOW_SECONDS f+
 ;
 
 : bell_output_gain { hz }
-  hz 64.0 512.0 pitch_fraction -0.74 f* 1.4 f+
-  # Add up to 10% gain in the bottom octave.
-  hz MAX_BRIGHTNESS_HZ MID_INDEX_ANCHOR_HZ pitch_fraction -0.10 f* 1.10 f+
+  hz OUTPUT_GAIN_LOW_HZ OUTPUT_GAIN_HIGH_HZ pitch_fraction
+  OUTPUT_GAIN_HIGH OUTPUT_GAIN_LOW f- f* OUTPUT_GAIN_LOW f+
+  hz MAX_BRIGHTNESS_HZ MID_INDEX_ANCHOR_HZ pitch_fraction
+  BASS_GAIN_HIGH BASS_GAIN_LOW f- f* BASS_GAIN_LOW f+
   f*
 ;
 
