@@ -377,6 +377,7 @@
 | `tcpconnect` | public | `( host port -- socket-fd )` | `OP_TCPCONNECT` | 4481 |
 | `udpsocket` | public | `( -- socket-fd )` | `OP_UDPSOCKET` | 4482 |
 | `udpbind` | public | `( socket-fd port -- status )` | `OP_UDPBIND` | 4483 |
+| `udpbind-any` | public | `( socket-fd port -- status )` | `OP_UDPBIND_ANY` | 4659 |
 | `udpconnect` | public | `( socket-fd host port -- status )` | `OP_UDPCONNECT` | 4484 |
 | `udpsend` | public | `( socket-fd buffer byte-count -- bytes-sent )` | `OP_UDPSEND` | 4485 |
 | `udprecv` | public | `( socket-fd timeout-ms max-bytes buffer -- bytes-received )` | `OP_UDPRECV` | 4486 |

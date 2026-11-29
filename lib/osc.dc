@@ -64,11 +64,28 @@ var osc_rx_sock
 var osc_rx_len
 var osc_rx_pos
 
+# ( port remote -- status )
+# Bind the receive socket. A true remote flag allows network replies.
+: osc_listen_on { port remote }
+  udpsocket dup osc_rx_sock !
+  dup 0 < if return endif
+  port remote
+  if
+    udpbind-any
+  else
+    udpbind
+  endif
+  dup 0 <>
+  if
+    osc_rx_sock @ udpclose drop
+    -1 osc_rx_sock !
+  endif
+;
+
 # ( port -- )
-# Open a UDP socket for incoming OSC packets.
-: osc_listen { port }
-  udpsocket osc_rx_sock !
-  osc_rx_sock @ port udpbind drop
+# Open a loopback UDP socket for incoming OSC packets.
+: osc_listen
+  0 osc_listen_on drop
 ;
 
 # ( -- nbytes )

@@ -443,7 +443,8 @@ The accompanying `stdlib_additional_results.json` contains 16 additional indepen
 | `osc_f` | 34 | `val` | **Unverified** |
 | `osc_send` | 38 | — | **Unverified** |
 | `osc_close` | 42 | — | **Unverified** |
-| `osc_listen` | 69 | — | **Unverified** |
+| `osc_listen_on` | 69 | `port remote` | `( port remote -- status )` (source-reviewed) |
+| `osc_listen` | 87 | — | `( port -- )` (source-reviewed) |
 | `osc_recv` | 77 | — | **Unverified** |
 | `osc_parse` | 83 | — | **Unverified** |
 | `osc_parse_ok?` | 90 | — | **Unverified** |

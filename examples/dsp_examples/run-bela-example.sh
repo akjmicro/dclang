@@ -16,12 +16,12 @@ ENTRY_WORD="${2:-render_frame}"
 SOURCE_NAME="$(basename "$SOURCE")"
 PROJECT_DEFAULT="dclang-${SOURCE_NAME%.dc}"
 PROJECT="${BELA_PROJECT:-$PROJECT_DEFAULT}"
-RENDER="${BELA_RENDER:-tools/dclang2c-dsp/bela_render.cpp}"
 CONTROLLER="${SOURCE%.dc}_controller.dc"
-
-if [[ -f "$CONTROLLER" && -z "${BELA_RENDER:-}" ]]
+OSC_CONFIG="${SOURCE%.dc}_osc.conf"
+RENDER_ARGS=()
+if [[ -n "${BELA_RENDER:-}" ]]
 then
-  RENDER="tools/dclang2c-dsp/bela_osc_render.cpp"
+  RENDER_ARGS+=("BELA_RENDER=$BELA_RENDER")
 fi
 
 case "$SOURCE" in
@@ -35,9 +35,10 @@ esac
 cd "$ROOT"
 
 make -f Makefile.linux \
+  DSP_DIR=. \
   DSP="$DSP_SOURCE" \
   ENTRY="$ENTRY_WORD" \
-  BELA_RENDER="$RENDER" \
+  "${RENDER_ARGS[@]}" \
   BELA_PROJECT="$PROJECT" \
   bela-dsp
 
@@ -46,7 +47,7 @@ echo "Start and stop it from an interactive Bela shell:"
 echo "  ssh ${BELA_HOST:-root@192.168.7.2}"
 echo "  cd ${BELA_HOME:-/root/Bela}/projects/$PROJECT"
 echo "  ./$PROJECT"
-if [[ -f "$CONTROLLER" ]]
+if [[ -f "$CONTROLLER" && ! -f "$OSC_CONFIG" ]]
 then
   OSC_HOST="${BELA_HOST:-192.168.7.2}"
   OSC_HOST="${OSC_HOST#*@}"

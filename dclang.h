@@ -489,6 +489,7 @@ enum dclang_opcodes {
     OP_TCPCONNECT,
     OP_UDPSOCKET,
     OP_UDPBIND,
+    OP_UDPBIND_ANY,
     OP_UDPCONNECT,
     OP_UDPSEND,
     OP_UDPRECV,

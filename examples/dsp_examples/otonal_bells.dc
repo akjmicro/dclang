@@ -3,25 +3,33 @@
 
 "dsp.dc" import
 
-# OSC controls. The audio loop uses values sampled every CONTROL_FRAMES.
-var speed         3.0 speed !
-var klang_idx    9.0 klang_idx !
-var commas_idx    0.0 commas_idx !
-var otone0        3.0 otone0 !
-var otone1        7.0 otone1 !
-var otone2       11.0 otone2 !
-var otone3       15.0 otone3 !
-var otone4       19.0 otone4 !
-var del_fb        0.35 del_fb !
-var del_wet       0.2 del_wet !
-var rev_cf        0.89 rev_cf !
-var rev_fb        0.95 rev_fb !
-var rev_wet       0.1 rev_wet !
-var ms_width      1.0 ms_width !
-var master_vol    0.8 master_vol !
+256                 const CONTROL_FRAMES
+64.0                const ROOT
+1.0 127.0 f/        const ENV_RETRIGGER_THRESHOLD
+0.001 tau_to_alpha  const ATTACK
+1.618033988749895   const PHI
+1.2                 const MAX_FM_BRIGHTNESS
 
-256 const CONTROL_FRAMES
-64.0 const ROOT
+# y = 1.2 / (1 + slope * (harmonic/3 - 1))^2 for harmonics >= 3.
+# Solve for slope at harmonic 19. Below 3, cap brightness at 1.2.
+MAX_FM_BRIGHTNESS 0.29 f/ fsqrt 1.0 f- 19.0 3.0 f/ 1.0 f- f/  const INDEX_SLOPE
+
+0   const CYCLE
+1   const OFFSET
+2   const PAN
+3   const RELEASE
+4   const ENV
+5   const PREV_GATE
+6   const ACCEPTED_GATE
+7   const GATE_FREQ
+8   const INDEX
+9   const PITCH
+10  const CARRIER
+11  const MODULATOR
+12  const VELOCITY
+13  const PAN_LEFT
+14  const PAN_RIGHT
+
 # Modulator-to-carrier ratios, selected by the zero-based klang_idx.
 create bell_ratios
   5.0 2.0 f/ ,  5.0 3.0 f/ ,
@@ -32,8 +40,9 @@ create bell_ratios
   10.0 3.0 f/ ,
   11.0 3.0 f/ ,  11.0 4.0 f/ ,  11.0 5.0 f/ ,  11.0 6.0 f/ ,  11.0 7.0 f/ ,
 var bell_ratios_end
-bell_ratios const BELL_RATIOS
-bell_ratios_end BELL_RATIOS - 1 - const LAST_KLANG_INDEX
+bell_ratios                        const BELL_RATIOS
+bell_ratios_end BELL_RATIOS - 1 -  const LAST_KLANG_INDEX
+
 # Unison, then descending squares with mediants between adjacent commas.
 create bell_commas
     1.0   1.0 f/ ,
@@ -43,20 +52,25 @@ create bell_commas
    64.0  63.0 f/ ,  113.0 111.0 f/ ,
    49.0  48.0 f/ ,
 var bell_commas_end
-bell_commas const BELL_COMMAS
-bell_commas_end BELL_COMMAS - 1 - const LAST_COMMA_INDEX
+bell_commas                        const BELL_COMMAS
+bell_commas_end BELL_COMMAS - 1 -  const LAST_COMMA_INDEX
 
-1.0 127.0 f/ const ENV_RETRIGGER_THRESHOLD
-0.001 tau_to_alpha const ATTACK
-1.618033988749895 const PHI
-PHI 0.01 f+ make_delay_line bell_delay
-make_reverb_struct bell_reverb
-
-1.2 const MAX_FM_BRIGHTNESS
-
-# y = 1.2 / (1 + slope * (harmonic/3 - 1))^2 for harmonics >= 3.
-# Solve for slope at harmonic 19. Below 3, cap brightness at 1.2.
-MAX_FM_BRIGHTNESS 0.29 f/ fsqrt 1.0 f- 19.0 3.0 f/ 1.0 f- f/ const INDEX_SLOPE
+# OSC controls. The audio loop uses values sampled every CONTROL_FRAMES.
+var speed        3.0       speed !
+var klang_idx    9.0   klang_idx !
+var commas_idx   0.0  commas_idx !
+var otone0       3.0      otone0 !
+var otone1       7.0      otone1 !
+var otone2      11.0      otone2 !
+var otone3      15.0      otone3 !
+var otone4      19.0      otone4 !
+var del_fb      0.35      del_fb !
+var del_wet      0.2     del_wet !
+var rev_cf      0.89      rev_cf !
+var rev_fb      0.95      rev_fb !
+var rev_wet      0.1     rev_wet !
+var ms_width     1.0    ms_width !
+var master_vol   0.8  master_vol !
 
 var cached_bell_ratio
 var cached_comma
@@ -68,21 +82,8 @@ var cached_rev_wet
 var cached_width
 var cached_volume
 
-0  const CYCLE
-1  const OFFSET
-2  const PAN
-3  const RELEASE
-4  const ENV
-5  const PREV_GATE
-6  const ACCEPTED_GATE
-7  const GATE_FREQ
-8  const INDEX
-9  const PITCH
-10 const CARRIER
-11 const MODULATOR
-12 const VELOCITY
-13 const PAN_LEFT
-14 const PAN_RIGHT
+PHI 0.01 f+ make_delay_line bell_delay
+make_reverb_struct bell_reverb
 
 : make_bell { cycle offset pan release }
   create cycle , offset , pan , release tau_to_alpha ,

@@ -2991,6 +2991,18 @@
       "runtime_evidence_status": "observed (not exhaustive)"
     },
     {
+      "name": "udpbind-any",
+      "category": "Sockets",
+      "opcode": "OP_UDPBIND_ANY",
+      "registration_line": 4659,
+      "visibility": "public",
+      "stack_effect": "( socket-fd port -- status )",
+      "verification": "source-reviewed (C opcode)",
+      "runtime_status": "not recorded",
+      "stack_effect_status": "source-reviewed",
+      "runtime_evidence_status": "not recorded"
+    },
+    {
       "name": "udpconnect",
       "category": "Sockets",
       "opcode": "OP_UDPCONNECT",

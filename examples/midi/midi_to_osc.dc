@@ -399,7 +399,13 @@ var last_send
   endif
 
   # Faust responds on command port + 1.
-  port 1 + osc_listen
+  port 1 +
+  host "localhost" str= host "127.0.0.1" str= or 0 =
+  osc_listen_on 0 <>
+  if
+    "Cannot listen for OSC replies on UDP port " print port 1 + . cr
+    return
+  endif
 
   host port osc_connect
 

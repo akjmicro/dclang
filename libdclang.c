@@ -632,6 +632,7 @@ void dclang_execute() {
         &&OP_TCPCONNECT,
         &&OP_UDPSOCKET,
         &&OP_UDPBIND,
+        &&OP_UDPBIND_ANY,
         &&OP_UDPCONNECT,
         &&OP_UDPSEND,
         &&OP_UDPRECV,
@@ -3635,6 +3636,7 @@ void dclang_execute() {
             push((DCLANG_INT)sockfd);
             NEXT;
         OP_UDPBIND:
+        OP_UDPBIND_ANY:
             if (data_stack_ptr < 2) {
                 printf("udpbind -- need <socket> <port> on the stack\n");
                 return;
@@ -3651,7 +3653,7 @@ void dclang_execute() {
                 memset(&addr, 0, sizeof(addr));
 
                 addr.sin_family = AF_INET;
-                addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK); /* localhost only */
+                addr.sin_addr.s_addr = htonl(prog[iptr].opcode == OP_UDPBIND_ANY ? INADDR_ANY : INADDR_LOOPBACK);
                 addr.sin_port = htons((uint16_t)portno);
 
                 if (bind(sockfd, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
@@ -4654,6 +4656,7 @@ void add_all_primitives() {
     add_primitive("tcpconnect", "Sockets", OP_TCPCONNECT);
     add_primitive("udpsocket", "Sockets", OP_UDPSOCKET);
     add_primitive("udpbind", "Sockets", OP_UDPBIND);
+    add_primitive("udpbind-any", "Sockets", OP_UDPBIND_ANY);
     add_primitive("udpconnect", "Sockets", OP_UDPCONNECT);
     add_primitive("udpsend", "Sockets", OP_UDPSEND);
     add_primitive("udprecv", "Sockets", OP_UDPRECV);

@@ -3020,13 +3020,22 @@
           "source_stack_comment": null
         },
         {
-          "name": "osc_listen",
+          "name": "osc_listen_on",
           "line": 69,
           "visibility": "public_or_unspecified",
+          "locals": ["port", "remote"],
+          "stack_effect": "( port remote -- status )",
+          "stack_effect_status": "source-reviewed",
+          "source_stack_comment": "( port remote -- status )"
+        },
+        {
+          "name": "osc_listen",
+          "line": 87,
+          "visibility": "public_or_unspecified",
           "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
+          "stack_effect": "( port -- )",
+          "stack_effect_status": "source-reviewed",
+          "source_stack_comment": "( port -- )"
         },
         {
           "name": "osc_recv",
