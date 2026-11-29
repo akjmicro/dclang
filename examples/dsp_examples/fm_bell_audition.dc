@@ -1,0 +1,116 @@
+# Single-voice FM bell for auditioning timbre across registers.
+# A 4 ms pulse strikes every four seconds. Decay time is the port's time constant.
+"dsp.dc" import
+
+256                const CONTROL_FRAMES
+0.001 tau_to_alpha const ATTACK
+1.618033988749895  const PHI
+
+# Modulator-to-carrier ratios, selected by the zero-based klang_idx.
+create bell_ratios
+  5.0 2.0 f/ ,  5.0 3.0 f/ ,
+  7.0 2.0 f/ ,  7.0 3.0 f/ ,  7.0 4.0 f/ ,
+  8.0 3.0 f/ ,  8.0 5.0 f/ ,
+  9.0 4.0 f/ ,  9.0 5.0 f/ ,
+  10.0 3.0 f/ ,
+  11.0 3.0 f/ ,  11.0 4.0 f/ ,  11.0 5.0 f/ ,  11.0 6.0 f/ ,  11.0 7.0 f/ ,
+var bell_ratios_end
+bell_ratios                        const BELL_RATIOS
+bell_ratios_end BELL_RATIOS - 1 -  const LAST_KLANG_INDEX
+
+# Pitch and klang are sampled at each strike. Strike volume sets the gate level
+# feeding the envelope, whose square shapes the FM index.
+var pitch_hz       64.0 pitch_hz !
+var decay_time      3.0 decay_time !
+var strike_volume   1.0 strike_volume !
+var max_index      0.41 max_index !
+var klang_idx       9.0 klang_idx !
+var del_fb         0.35 del_fb !
+var del_wet         0.2 del_wet !
+var rev_cf         0.89 rev_cf !
+var rev_fb         0.95 rev_fb !
+var rev_wet         0.1 rev_wet !
+var ms_width        1.0 ms_width !
+var master_vol      0.8 master_vol !
+
+var bell_env
+var release_alpha
+var prev_gate
+var carrier
+var modulator
+var cached_del_fb
+var cached_del_wet
+var cached_rev_cf
+var cached_rev_fb
+var cached_rev_wet
+var cached_width
+var cached_volume
+
+PHI 0.01 f+ make_delay_line bell_delay
+make_reverb_struct bell_reverb
+
+: cache_controls
+  # Approximate 1 - exp(-x) with x / (1 + x/2) for the port's decay coefficient.
+  1.0 decay_time @ SAMPLE_RATE i>f f* f/
+  dup 0.5 f* 1.0 f+ f/ release_alpha !
+  del_fb @ dup 0.98 f> if drop 0.98 endif cached_del_fb !
+  del_wet @ cached_del_wet !
+  rev_cf @ cached_rev_cf !
+  rev_fb @ cached_rev_fb !
+  rev_wet @ cached_rev_wet !
+  ms_width @ cached_width !
+  master_vol @ cached_volume !
+;
+
+: klang_ratio
+  klang_idx @ f>i
+  dup 0 < if drop 0 endif
+  dup LAST_KLANG_INDEX > if drop LAST_KLANG_INDEX endif
+  BELL_RATIOS swap +@
+;
+
+: audition_bell
+  0.001 0.25 gate { strike }
+  strike 0.0 f> prev_gate @ 0.0 f= and if
+    pitch_hz @ klang_ratio fm_init modulator ! carrier !
+  endif
+  strike prev_gate !
+  strike strike_volume @ f* bell_env ATTACK release_alpha @ port { env }
+  carrier @ modulator @ max_index @ env dup f* f*
+  fm_steps env f* 0.2 f*
+;
+
+: bell_echo { left right echo }
+  left right f+ 0.5 f* echo cached_del_fb @ f* f+ bell_delay delay_write
+  echo cached_del_wet @ f* dup left f+ swap right f+
+;
+
+: mix_reverb { left right rev_l rev_r }
+  left rev_l cached_rev_wet @ f* f+
+  right rev_r cached_rev_wet @ f* f+
+;
+
+: bell_effects
+  bell_delay PHI delay_read bell_echo
+  2dup bell_reverb cached_rev_cf @ cached_rev_fb @ reverb
+  mix_reverb
+;
+
+: bell_output { left right }
+  left right f+ 0.5 f*
+  left right f- 0.5 f* cached_width @ f*
+  { mid side }
+  mid side f+ cached_volume @ f*
+  mid side f- cached_volume @ f*
+;
+
+: render_frame
+  t CONTROL_FRAMES 1 - and 0 = if cache_controls endif
+  audition_bell dup bell_effects bell_output
+  t+
+;
+
+: fm_bell_audition
+  render_frame stereo_out
+  fm_bell_audition
+;

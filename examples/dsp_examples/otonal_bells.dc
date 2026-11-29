@@ -11,13 +11,21 @@
 1.0 127.0 f/        const ENV_RETRIGGER_THRESHOLD
 0.001 tau_to_alpha  const ATTACK
 1.618033988749895   const PHI
-0.41                const MAX_FM_BRIGHTNESS
+7.0 tau_to_alpha    const LOW_RELEASE
+0.47                const MAX_FM_BRIGHTNESS
 64.0                const MAX_BRIGHTNESS_HZ
+128.0               const MID_INDEX_ANCHOR_HZ
+0.31                const MID_INDEX
 1216.0 3.0 f/       const UPPER_INDEX_ANCHOR_HZ
 
-# Fit the inverse-square rolloff to 0.41 at 64 Hz and 0.29 at 405 1/3 Hz.
-MAX_FM_BRIGHTNESS 0.29 f/ fsqrt 1.0 f-
-UPPER_INDEX_ANCHOR_HZ MAX_BRIGHTNESS_HZ f- f/ const INDEX_SLOPE
+# Fit separate inverse-square segments through 64, 128 and 405 1/3 Hz.
+MAX_FM_BRIGHTNESS MID_INDEX f/ fsqrt 1.0 f-
+MID_INDEX_ANCHOR_HZ MAX_BRIGHTNESS_HZ f- f/ const LOW_INDEX_SLOPE
+MID_INDEX 0.29 f/ fsqrt 1.0 f-
+UPPER_INDEX_ANCHOR_HZ MID_INDEX_ANCHOR_HZ f- f/ const MID_INDEX_SLOPE
+# Keep the earlier rolloff from the upper anchor onward.
+0.41 0.29 f/ fsqrt 1.0 f-
+UPPER_INDEX_ANCHOR_HZ MAX_BRIGHTNESS_HZ f- f/ const UPPER_INDEX_SLOPE
 
 0   const CYCLE
 1   const OFFSET
@@ -34,6 +42,7 @@ UPPER_INDEX_ANCHOR_HZ MAX_BRIGHTNESS_HZ f- f/ const INDEX_SLOPE
 12  const VELOCITY
 13  const PAN_LEFT
 14  const PAN_RIGHT
+15  const STRIKE_RELEASE
 
 # Modulator-to-carrier ratios, selected by the zero-based klang_idx.
 create bell_ratios
@@ -91,7 +100,7 @@ make_reverb_struct bell_reverb
 
 : make_bell { cycle offset pan release }
   create cycle , offset , pan , release tau_to_alpha ,
-    0.0 , 0 , 0 , 0.0 , 0.0 , 0.0 , 0.0 , 0.0 , 0.0 , 0.0 , 0.0 ,
+    0.0 , 0 , 0 , 0.0 , 0.0 , 0.0 , 0.0 , 0.0 , 0.0 , 0.0 , 0.0 , 0.0 ,
 ;
 
 8.0   0.000 0.33 3.0 make_bell bell0
@@ -101,12 +110,18 @@ make_reverb_struct bell_reverb
 19.0  9.125 0.10 2.2 make_bell bell4
 
 : bell_index { hz }
-  hz MAX_BRIGHTNESS_HZ f- dup 0.0 f<
-  if
-    drop MAX_BRIGHTNESS_HZ
+  hz MID_INDEX_ANCHOR_HZ f<= if
+    MAX_FM_BRIGHTNESS hz MAX_BRIGHTNESS_HZ f-
+    dup 0.0 f< if drop 0.0 endif
+    LOW_INDEX_SLOPE f*
+  else
+    hz UPPER_INDEX_ANCHOR_HZ f<= if
+      MID_INDEX hz MID_INDEX_ANCHOR_HZ f- MID_INDEX_SLOPE f*
+    else
+      0.41 hz MAX_BRIGHTNESS_HZ f- UPPER_INDEX_SLOPE f*
+    endif
   endif
-  INDEX_SLOPE f* 1.0 f+ dup f*
-  MAX_FM_BRIGHTNESS swap f/
+  1.0 f+ dup f* f/
 ;
 
 : cache_bell { voice harmonic fundamental }
@@ -152,11 +167,15 @@ make_reverb_struct bell_reverb
 : strike_bell { voice }
   voice PITCH +@ frand 0.5 f< if 2.0 f* endif
   dup bell_index voice INDEX +setn!
+  # Allow for rounding when the lowest harmonic is normalized to 64 Hz.
+  dup MAX_BRIGHTNESS_HZ 0.0001 f+ f<=
+  if LOW_RELEASE else voice RELEASE +@ endif
+  voice STRIKE_RELEASE +setn!
   cached_bell_ratio @ cached_comma @ f*
   fm_init
   voice MODULATOR +setn!
   voice CARRIER +setn!
-  frand 0.75 f* 0.25 f+ voice VELOCITY +setn!
+  frand 0.47 f* 0.53 f+ voice VELOCITY +setn!
 ;
 
 : bell_gate { voice high }
@@ -187,7 +206,7 @@ make_reverb_struct bell_reverb
   0.001 voice GATE_FREQ +@ gate 0.0 f>
   now voice OFFSET +@ f>= and
   voice swap bell_gate
-  voice ENV + ATTACK voice RELEASE +@ port
+  voice ENV + ATTACK voice STRIKE_RELEASE +@ port
   voice swap bell_signal
 ;
 
