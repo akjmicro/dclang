@@ -1,9 +1,9 @@
-" " const :blank
+" \t\r\n" const :list_token_delimiters
 var __private_ll_token_holder__
 
 : _list_init_helper { list_obj token_method } # ( list token_method ) -- ( list )
   list_obj
-  null :blank __private_ll_token_holder__ strtok
+  null :list_token_delimiters __private_ll_token_holder__ strtok
   dup null =
   if
     drop
@@ -44,7 +44,7 @@ var __private_ll_token_holder__
 
 : linit  # ( str_buf token_method ) -- ( list )
   ############################################################
-  # Produce a list of nums based on a space-delimited string #
+  # Produce a list of nums based on a whitespace-delimited string #
   # of numbers. `token_method` runs on each token.           #
   ############################################################
   depth 2 <
@@ -54,7 +54,7 @@ var __private_ll_token_holder__
   endif
   { str_buf token_method }
   lmake
-  str_buf :blank __private_ll_token_holder__ strtok
+  str_buf :list_token_delimiters __private_ll_token_holder__ strtok
   dup null =
   if
     drop

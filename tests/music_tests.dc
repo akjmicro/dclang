@@ -54,6 +54,44 @@
 
 test_keyval_numeric_contracts
 
+: test_gate_string_numeric_contract
+  "0.3 " :gate_string keyval_set
+  _do_gate_string 0.3 f= assert
+  _do_gate_string 0.3 f= assert
+
+  "1 0.25 -1 2 5e-1 0" :gate_string keyval_set
+  _do_gate_string 1.0 f= assert
+  _do_gate_string 0.25 f= assert
+  _do_gate_string 0.0 f= assert
+  _do_gate_string 1.0 f= assert
+  _do_gate_string 0.5 f= assert
+  _do_gate_string 0.0 f= assert
+  _do_gate_string 1.0 f= assert
+;
+
+test_gate_string_numeric_contract
+
+: test_rhythm_string_timing
+  "120 " :BPM keyval_set
+  "string" :RHYTHM_TYPE keyval_set
+  "0.3 " :gate_string keyval_set
+  "1" :rhythm_string keyval_set
+  10 0 _next_on!
+  rhythm_generator _iterate_clock
+  next_on_seconds @ 10 = assert
+  next_on_nanoseconds @ 500000000 = assert
+  next_off_seconds @ 10 = assert
+  next_off_nanoseconds @ 150000000 = assert
+
+  "0 0.5 1e0 1\\8" :rhythm_string keyval_set
+  _do_rhythm_string 1.0 f= assert
+  _do_rhythm_string 0.5 f= assert
+  _do_rhythm_string 1.0 f= assert
+  _do_rhythm_string 0.5 f= assert
+;
+
+test_rhythm_string_timing
+
 : test_synchronized_start_contract
   "120" :BPM keyval_set
   "0.1" :BEAT_PERIOD keyval_set

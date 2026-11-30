@@ -64,6 +64,7 @@ else
   status=1
 fi
 
+# clock_precision.dc is a manual probe that takes about 13 seconds.
 while IFS= read -r f
 do
   output=$(timeout "$DCLANG_TEST_TIMEOUT" "$DCLANG" "$f" 2>&1)
@@ -77,7 +78,7 @@ do
   else
     echo "OK: $f"
   fi
-done < <(find . -maxdepth 1 -name '*.dc' -printf '%f\n' | sort)
+done < <(find . -maxdepth 1 -name '*.dc' ! -name 'clock_precision.dc' -printf '%f\n' | sort)
 
 # Every DSP example with a bounded `render_frame` entry must emit exactly one
 # stereo s32le frame (8 bytes) per iteration, with no textual diagnostics mixed

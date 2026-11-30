@@ -562,6 +562,11 @@ var __fraction_tok_holder__
 
 : _token_has_backslash? :BACKSLASH strfind 0 <> ;
 
+: _pattern_token_to_float { tok }
+  tok _numeric_string_is_float
+  if tok tonum else tok tonum i>f endif
+;
+
 : _process_rhythm { tok }
   tok _token_has_backslash?
   if
@@ -572,7 +577,7 @@ var __fraction_tok_holder__
     f/
     4.0 f*
   else
-    tok tonum
+    tok _pattern_token_to_float
   endif
 ;
 
@@ -584,14 +589,14 @@ var __fraction_tok_holder__
       _rhythm_lgen
         :process_rhythm
   _string_to_lgen
-  dup 0 = if drop 1 endif
+  dup 0.0 f= if drop 1.0 endif
 ;
 
 : _do_gate_string
   :gate_string
     _cur_gate_str
       _gate_lgen
-        :tonum
+        "_pattern_token_to_float"
   _string_to_lgen
   dup 0.0 f< if drop 0.0 endif
   dup 1.0 f> if drop 1.0 endif
