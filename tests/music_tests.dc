@@ -152,6 +152,30 @@ make_euc_space test_euc
 
 test_euclidean_state
 
+: test_euclidean_midi_timing
+  "120" :BPM keyval_set
+  "euclidean" :RHYTHM_TYPE keyval_set
+  "0.3" :gate_string keyval_set
+  "11" :EUCLID_N keyval_set
+  "9" :EUCLID_K keyval_set
+  "8" :EUCLID_P keyval_set
+  "0" :EUCLID_L keyval_set
+  "0" :EUCLID_S keyval_set
+
+  10 0 _next_on!
+  rhythm_generator _iterate_clock
+  next_on_seconds @ 11 = assert
+  next_on_nanoseconds @ 0 = assert
+  next_off_seconds @ 10 = assert
+  next_off_nanoseconds @ 300000000 = assert
+
+  8 times rhythm_generator _iterate_clock again
+  next_on_seconds @ 15 = assert
+  next_on_nanoseconds @ 500000000 = assert
+;
+
+test_euclidean_midi_timing
+
 : test_do_symbol_string
   # set to standard 12-edo and make a little arpeggio
   "12"               "edo" keyval_set

@@ -605,7 +605,7 @@ var __fraction_tok_holder__
 : rhythm_generator
   get_rhythm_type
   dup :euclidean str= if
-    drop euclidean_rhythm
+    drop euclidean_rhythm i>f
   else
     dup :string str= if
       drop _do_rhythm_string
