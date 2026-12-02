@@ -69,6 +69,16 @@ static int dclang_parse_number(const char *token, DCLANG_CELL *number) {
     return 1;
 }
 
+static void dclang_midi_report_write_error(PmError error) {
+    char host_error[PM_HOST_ERROR_MSG_LEN] = "";
+    if (error == pmHostError)
+        Pm_GetHostErrorText(host_error, sizeof(host_error));
+
+    fprintf(stderr, "MIDI write failed: %s (%d)%s%s\n",
+            Pm_GetErrorText(error), error,
+            host_error[0] ? ": " : "", host_error);
+}
+
 static int dclang_midi_initialize(void) {
     if (!midi_initialized) {
         midi_initialize_status = Pm_Initialize();
@@ -4143,8 +4153,7 @@ void dclang_execute() {
                 Pm_Message(midi_status, midi_data1, midi_data2)
             );
             if (write_status < 0)
-                fprintf(stderr, "MIDI write failed: %s (%d)\n",
-                        Pm_GetErrorText(write_status), write_status);
+                dclang_midi_report_write_error(write_status);
             NEXT;
         _OP_PM_WSR:
             midi_status = (DCLANG_LONG)POP;
@@ -4160,9 +4169,7 @@ void dclang_execute() {
                 Pm_Message(midi_status, midi_data1, midi_data2)
             );
             if (reverse_write_status < 0)
-                fprintf(stderr, "MIDI write failed: %s (%d)\n",
-                        Pm_GetErrorText(reverse_write_status),
-                        reverse_write_status);
+                dclang_midi_report_write_error(reverse_write_status);
             NEXT;
         _OP_PM_OPENIN:
             if (!dclang_midi_initialize())
