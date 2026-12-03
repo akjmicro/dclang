@@ -15,12 +15,12 @@
   # note on #
   ###########
   do_seq_string dup svpush
-    :att keyval_get tonum_free
+    :att _section_keyval_get tonum_free
     swap
       midi_channel @ 1 -
   edo_degree_to_midi
   _seq_duration @
-    :gate_string keyval_get tonum_free
+    :gate_string _section_keyval_get tonum_free
   get_on_gate
   ############
   # note off #

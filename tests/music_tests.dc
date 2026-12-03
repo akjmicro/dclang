@@ -5,6 +5,10 @@
 "music.dc" import
 
 : test_keyval_numeric_contracts
+  "0" :BEAT_PERIOD keyval_set
+  "0" :SCALE_TYPE keyval_set
+  ".dclang-missing-test/key" keyval_get "0" str= assert
+
   "7" tonum_float_free 7.0 f= assert
   "7.0" tonum_float_free 7.0 f= assert
   "1e2" tonum_float_free 100.0 f= assert
@@ -104,6 +108,7 @@ test_rhythm_string_timing
   { seconds nanoseconds }
   seconds nanoseconds 0.05 _clock%
   0.02 f< assert
+  "0" :BEAT_PERIOD keyval_set
 ;
 
 test_synchronized_start_contract
@@ -269,3 +274,153 @@ test_seq_helpers
 ;
 
 test_do_seq_string
+
+make_digit_expansion_struct test_section_expansion
+
+: test_section_controls
+  depth { initial_depth }
+  # Use fixed UTC timestamps to exercise exact boundaries without sleeping.
+  true _section_timed !
+  "120" :BPM keyval_set
+  "2" :BEAT_PERIOD keyval_set
+  "10" :BASE keyval_set
+  "7" :DIV keyval_set
+  "1" :MUL keyval_set
+  "0" :TRANSPOSE keyval_set
+  "custom" :SCALE_TYPE keyval_set
+  "1/1 5/4 3/2" :GAMUT keyval_set
+  "0.4 0.5" :gate_string keyval_set
+
+  10 250000000 _section_update_at
+  test_section_expansion fraction_music drop
+  test_section_expansion _get_base 10 = assert
+  test_section_expansion _get_div 7 = assert
+  scale_size @ @ 3 = assert
+  _do_gate_string 0.4 f= assert
+
+  "8" :BASE keyval_set
+  "6" :DIV keyval_set
+  "2" :MUL keyval_set
+  "5" :TRANSPOSE keyval_set
+  "1/1 4/3" :GAMUT keyval_set
+  "0.8" :gate_string keyval_set
+
+  10 999999999 _section_update_at
+  get_base 10 = assert
+  get_div 7 = assert
+  get_mul 1 = assert
+  get_transpose 0 = assert
+  _do_gate_string 0.5 f= assert
+
+  # Capture while a note is held. Its active controls survive until note-off.
+  11 0 _section_capture_at
+  get_base 10 = assert
+  :BASE keyval_get tonum_free 8 = assert
+  "16" :BASE keyval_set
+  _section_publish
+  get_base 8 = assert
+  get_mul 2 = assert
+  get_transpose 5 = assert
+  _do_gate_string 0.8 f= assert
+  test_section_expansion fraction_music drop
+  test_section_expansion _get_base 8 = assert
+  test_section_expansion _get_div 6 = assert
+  test_section_expansion _get_remainder 2 = assert
+  scale_size @ @ 2 = assert
+
+  "ionian" :SCALE_TYPE keyval_set
+  "4" :BEAT_PERIOD keyval_set
+  12 0 _section_update_at
+  get_base 16 = assert
+  set_scale scale @ ionian = assert
+  _section_seconds @ 14 = assert
+
+  "custom" :SCALE_TYPE keyval_set
+  13 0 _section_update_at
+  set_scale scale @ ionian = assert
+  14 0 _section_update_at
+  set_scale scale @ active_custom_gamut @ = assert
+  scale_size @ @ 2 = assert
+
+  # Inline score controls apply immediately within the running section.
+  "12" "edo" _set_score_keyval
+  get_edo 12 = assert
+
+  "0" :BEAT_PERIOD keyval_set
+  15 999999999 _section_update_at
+  _section_active @ assert
+  16 0 _section_update_at
+  _section_active @ not assert
+  "12" :BASE keyval_set
+  get_base 12 = assert
+  "0" :SCALE_TYPE keyval_set
+  false _section_timed !
+  depth initial_depth = assert
+;
+
+test_section_controls
+
+: test_section_gate_wait
+  depth { initial_depth }
+  "120" :BPM keyval_set
+  "20" :BEAT_PERIOD keyval_set
+  "12" :EDO keyval_set
+  set_clock_start
+  # Guarantee a due boundary during the wait without depending on UTC phase.
+  _next_on@ _section_nanoseconds ! _section_seconds !
+  "31" :EDO keyval_set
+  0.004 0.5 get_on_gate
+  get_edo 12 = assert
+  get_off_gate
+  get_edo 31 = assert
+  "0" :BEAT_PERIOD keyval_set
+  set_clock_start
+  depth initial_depth = assert
+;
+
+test_section_gate_wait
+
+: test_live_edit_memory
+  depth memused { initial_depth initial_memory }
+  true _section_timed !
+  "120" :BPM keyval_set
+  "2" :BEAT_PERIOD keyval_set
+  "custom" :SCALE_TYPE keyval_set
+  "string" :RHYTHM_TYPE keyval_set
+  2000 times
+    i 2 % if
+      "0.2 0.5" :gate_string keyval_set
+      "0.5 1" :rhythm_string keyval_set
+      "33 44" :attack_string keyval_set
+      "0.25 0.75" :gain_string keyval_set
+      "1/1 4/3" :GAMUT keyval_set
+      "31" :EDO keyval_set
+      "G D" :symbol_string keyval_set
+      "5/4 3/2" :_seq_string keyval_set
+    else
+      "0.7" :gate_string keyval_set
+      "1 2 3" :rhythm_string keyval_set
+      "55" :attack_string keyval_set
+      "0.5" :gain_string keyval_set
+      "1/1 5/4 3/2" :GAMUT keyval_set
+      "12" :EDO keyval_set
+      "Eb C" :symbol_string keyval_set
+      "1/1 5/4 3/2" :_seq_string keyval_set
+    endif
+    i 0 _section_update_at
+    rhythm_generator 2drop
+    do_attack_string drop
+    do_gain_string drop
+    0 data_player drop
+    0 data_player drop  # unchanged gamut takes the other mark/rewind path
+    do_symbol_string drop
+    do_seq_string drop
+  again
+  memused initial_memory f= assert
+  depth initial_depth = assert
+  "0" :SCALE_TYPE keyval_set
+  "0" :BEAT_PERIOD keyval_set
+  set_clock_start
+;
+
+test_live_edit_memory

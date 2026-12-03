@@ -8,7 +8,7 @@
 "midi.dc"        import
 
 # for file-based reading
-"r"          const :read
+"rb"         const :read
 "w"          const :write
 "/tmp/keys/" const :tmpdir
 "\n"         const :newline
@@ -19,16 +19,20 @@ PATHBUF_SIZE mkbuf pathbuf !
 var setvalbuf
 128 mkbuf setvalbuf !
 
+: _keyval_read_line { file line count }
+  file fclose
+  count 0 <= if "0" else line endif
+;
+
 : keyval_get { key }
   pathbuf @ 0 PATHBUF_SIZE memset
-  :tmpdir str+ key str+ drop  # done building path string
+  :tmpdir str+ key str+ drop
   pathbuf @ :read fopen
-  dup -1 = if
+  # fopen can report failure with either a null pointer or -1.
+  dup 0 = over -1 = or if
     drop "0" return
   endif
-  dup freadline drop
-  # cleanup
-  swap dup fclose free
+  dup freadline _keyval_read_line
 ;
 
 : keyval_set { val key }
@@ -99,6 +103,7 @@ var remainder 1 remainder !
 "base_pitch"       const :BASE_PITCH
 "edo"              const :EDO
 "scale"            const :SCALE
+"scale_type"       const :SCALE_TYPE
 "gamut"            const :GAMUT
 "md" make_channel_string
                    const :MODE
@@ -134,32 +139,196 @@ var remainder 1 remainder !
 "chaos" make_channel_string
                    const :CHAOS
 
-##########################################
-# Private word for dealing with duration #
-##########################################
+# Channel-specific section patterns.
+"rh"  make_channel_string const :rhythm_string
+:GATE const :gate_string
+"att" make_channel_string const :attack_string
+"gn"  make_channel_string const :gain_string
+"sym" make_channel_string const :symbol_string
+"seq" make_channel_string const :_seq_string
 
-: _get_duration
-  60.0 :BPM keyval_get tonum_float_free f/
+# Each record holds the key, capacity, and the start of its two string banks.
+# freadline shares its storage. Copy each value before reading the next key.
+27 const _SECTION_CONTROL_COUNT
+var _section_controls _SECTION_CONTROL_COUNT 3 * allot
+var _section_control_count
+var _section_storage_size
+tmake const _section_index
+
+: _section_register { key capacity record }
+  key record !
+  capacity record 1 + !
+  capacity 2 * _section_storage_size 0 +incn!
+  _section_index key record t! drop
+  _section_control_count inc!
 ;
 
-#############################################
-# Synchronization for network jamming, etc. #
-#############################################
+: _section_control
+  _section_controls _section_control_count @ 3 * + _section_register
+;
+
+:BPM 128 _section_control
+:BEAT_PERIOD 128 _section_control
+:BASE 128 _section_control
+:DIV 128 _section_control
+:MUL 128 _section_control
+:WRAP 128 _section_control
+:MODE 128 _section_control
+:TRANSPOSE 128 _section_control
+:CHAOS 128 _section_control
+:EDO 128 _section_control
+:BASE_PITCH 128 _section_control
+:SCALE 16 _section_control
+:SCALE_TYPE 16 _section_control
+:GAMUT 1024 _section_control
+:RHYTHM_TYPE 16 _section_control
+:EUCLID_N 128 _section_control
+:EUCLID_K 128 _section_control
+:EUCLID_P 128 _section_control
+:EUCLID_L 128 _section_control
+:EUCLID_S 128 _section_control
+:rhythm_string 2048 _section_control
+:GATE 2048 _section_control
+"at" make_channel_string const :att
+:att 128 _section_control
+:attack_string 2048 _section_control
+:gain_string 2048 _section_control
+:symbol_string 8192 _section_control
+:_seq_string 8192 _section_control
+
+: _section_init_buffers
+  _section_storage_size @ mkbuf
+  _SECTION_CONTROL_COUNT times
+    _section_controls i 3 * + dup 2 + 2 pick swap !
+    1 + @ 2 * +
+  again
+  drop
+;
+
+_section_init_buffers
+
+var _section_period
+var _section_seconds
+var _section_nanoseconds
+var _section_timed
+var _section_active
+var _section_pending
+var _section_bank
+
+: _section_record _section_index swap t@ ;
+: _section_pending_bank 1 _section_bank @ - ;
+
+: _section_buffer { record bank }
+  record 2 + @ record 1 + @ bank * +
+;
+
+: _section_store { value record bank }
+  record bank _section_buffer value value strlen record 1 + @ 1 - min
+  mempcpy 0 1 memset drop
+;
+
+: _section_capture_control { record }
+  record @ keyval_get record _section_pending_bank _section_store
+;
+
+: _section_keyval_get { key }
+  _section_active @ if
+    key _section_record dup if _section_bank @ _section_buffer return endif
+    drop
+  endif
+  key keyval_get
+;
+
+: _section_period_for { bpm beats }
+  bpm 0.0 f> beats 0.0 f> and if
+    beats 60.0 f* bpm f/
+    # Sub-nanosecond and nonfinite durations cannot form clock deadlines.
+    dup 0.000000001 f>= over dup f- 0.0 f= and if return endif
+    drop
+  endif
+  0.0
+;
+
+: _live_section_period
+  :BPM keyval_get tonum_float_free
+  :BEAT_PERIOD keyval_get tonum_float_free
+  _section_period_for
+;
+
+: _section_deadline { seconds nanoseconds period }
+  seconds nanoseconds
+  period seconds nanoseconds period _clock% f-
+  _clock+
+;
+
+: _section_due { seconds nanoseconds }
+  seconds _section_seconds @ >
+  seconds _section_seconds @ =
+    nanoseconds _section_nanoseconds @ >= and or
+;
+
+: _section_schedule { seconds nanoseconds period }
+  period 0.0 f> if
+    # Advance from the saved boundary when the grid is unchanged.
+    period _section_period @ f= if
+      _section_seconds @ _section_nanoseconds @ period _clock+
+    else
+      seconds nanoseconds period _section_deadline
+    endif
+    _section_nanoseconds ! _section_seconds !
+    # A long pause can skip multiple boundaries.
+    seconds nanoseconds _section_due if
+      seconds nanoseconds period _section_deadline
+      _section_nanoseconds ! _section_seconds !
+    endif
+  endif
+  period _section_period !
+;
+
+: _section_capture_at { seconds nanoseconds }
+  _section_period @ 0.0 f> if
+    seconds nanoseconds _section_due not if return endif
+  else
+    _live_section_period 0.0 f<= if return endif
+  endif
+
+  _SECTION_CONTROL_COUNT times
+    _section_controls i 3 * + _section_capture_control
+  again
+
+  seconds nanoseconds
+  :BPM _section_record _section_pending_bank _section_buffer tonum_float_free
+  :BEAT_PERIOD _section_record _section_pending_bank _section_buffer tonum_float_free
+  _section_period_for _section_schedule
+  true _section_pending !
+;
+
+: _section_publish
+  _section_pending @ if
+    _section_pending_bank _section_bank !
+    _section_period @ 0.0 f> _section_active !
+    false _section_pending !
+  endif
+;
+
+: _section_update_at
+  _section_capture_at _section_publish
+;
+
+: _section_generator_start
+  _section_timed @ not if clock _section_update_at endif
+;
+
+: _get_duration
+  60.0 :BPM _section_keyval_get tonum_float_free f/
+;
 
 : synchronized_start
-  _get_duration
-  :BEAT_PERIOD keyval_get tonum_float_free
-  f*
-  dup
-  clock
-  { period mod_period seconds nanoseconds }
-
-  seconds
-  nanoseconds
-  seconds nanoseconds mod_period _clock%
-  period swap f-
-  _clock+
-  sleep_until
+  clock _live_section_period dup 0.0 f> if
+    _section_deadline sleep_until
+  else
+    drop 2drop
+  endif
 ;
 
 # This one allows for various instruments to drift
@@ -204,7 +373,11 @@ var next_off_nanoseconds
 : _next_off@ next_off_seconds @ next_off_nanoseconds @ ;
 
 : set_clock_start
-  clock _next_on!
+  true _section_timed !
+  false _section_active !
+  false _section_pending !
+  0.0 _section_period !
+  clock 2dup _next_on! _section_update_at
 ;
 
 : _iterate_clock { length gate }
@@ -217,13 +390,31 @@ var next_off_nanoseconds
   seconds nanoseconds gated_duration _clock+ _next_off!
 ;
 
+# Capture file changes at section boundaries even during a sustained note.
+# Keep the current controls visible through note-off, then publish for the
+# next note. Neither wait changes the scheduled gate or onset deadline.
+: _section_wait { seconds nanoseconds }
+  _section_period @ 0.0 f> if
+    seconds nanoseconds _section_due if
+      _section_seconds @ _section_nanoseconds @ sleep_until
+      clock _section_capture_at
+      seconds nanoseconds _section_wait return
+    endif
+  endif
+  seconds nanoseconds sleep_until
+;
+
 : get_on_gate { length gate }
   length gate _iterate_clock
-  _next_off@ sleep_until
+  _next_off@ _section_wait
 ;
 
 : get_off_gate
-  _next_on@ sleep_until
+  _next_on@ _section_wait
+  _section_period @ 0.0 f<= _section_pending @ not and if
+    clock _section_capture_at
+  endif
+  _section_publish
 ;
 
 ########################
@@ -231,11 +422,11 @@ var next_off_nanoseconds
 ########################
 
 : get_mode
-  :MODE keyval_get tonum_int_free
+  :MODE _section_keyval_get tonum_int_free
 ;
 
 : get_transpose
-  :TRANSPOSE keyval_get tonum_int_free
+  :TRANSPOSE _section_keyval_get tonum_int_free
 ;
 
 #################
@@ -243,7 +434,7 @@ var next_off_nanoseconds
 #################
 
 : get_base_pitch
-  :BASE_PITCH keyval_get tonum_float_free
+  :BASE_PITCH _section_keyval_get tonum_float_free
   dup 0.0 f=
   if
     drop
@@ -253,7 +444,7 @@ var next_off_nanoseconds
 
 # TODO: make EDOs dynamic
 : get_edo
-  :EDO keyval_get tonum_int_free
+  :EDO _section_keyval_get tonum_int_free
   dup 0 =
   if
     drop
@@ -261,11 +452,17 @@ var next_off_nanoseconds
   endif
 ;
 
+# Existing setups use "scale". An explicit "scale_type" takes precedence.
+: _scale_keyval
+  :SCALE_TYPE _section_keyval_get
+  dup "0" str= over "0\n" str= or if drop :SCALE _section_keyval_get endif
+;
+
 var sclbuf 16 mkbuf sclbuf !
 : get_scale
   mark
   sclbuf @
-    16 mkbuf :SCALE keyval_get :newline :blank strreplace
+    16 mkbuf _scale_keyval :newline :blank strreplace
       dup strlen 1 +
     mempcpy
   drop
@@ -277,7 +474,7 @@ var gamut_buf 1024 mkbuf gamut_buf !
 : get_gamut
   mark
   gamut_buf @
-    1024 mkbuf :GAMUT keyval_get :newline :blank strreplace
+    1024 mkbuf :GAMUT _section_keyval_get :newline :blank strreplace
       dup strlen 1 +
     mempcpy
   drop
@@ -289,7 +486,7 @@ var rhythm_type_buf 16 mkbuf rhythm_type_buf !
 : get_rhythm_type
   mark
   rhythm_type_buf @
-    16 mkbuf :RHYTHM_TYPE keyval_get :newline :blank strreplace
+    16 mkbuf :RHYTHM_TYPE _section_keyval_get :newline :blank strreplace
       dup strlen 1 +
     mempcpy
   drop
@@ -308,54 +505,54 @@ var rhythm_type_buf 16 mkbuf rhythm_type_buf !
 : set_remainder remainder ! ;
 
 : get_base
-  :BASE keyval_get tonum_int_free
+  :BASE _section_keyval_get tonum_int_free
   dup 0 < if drop 0 endif
 ;
 
 : get_div
-  :DIV keyval_get tonum_int_free
+  :DIV _section_keyval_get tonum_int_free
   dup 0 = if drop 1 endif
 ;
 
 : get_mul
-  :MUL keyval_get tonum_int_free
+  :MUL _section_keyval_get tonum_int_free
   dup 1 < if drop 1 endif
 ;
 
 : get_chaos
-  :CHAOS keyval_get tonum_float_free
+  :CHAOS _section_keyval_get tonum_float_free
 ;
 
 : get_wrap
-  :WRAP keyval_get tonum_int_free
+  :WRAP _section_keyval_get tonum_int_free
 ;
 
 : get_euclid_n
   # Euclidean total number of pulses to divide
-  :EUCLID_N keyval_get tonum_int_free
+  :EUCLID_N _section_keyval_get tonum_int_free
   dup 1 < if drop 1 endif
 ;
 
 : get_euclid_k
   # Euclidean number of onset events
-  :EUCLID_K keyval_get tonum_int_free
+  :EUCLID_K _section_keyval_get tonum_int_free
   dup 1 < if drop 1 endif
 ;
 
 : get_euclid_p
   # Euclidean phase, typically (k - 1)
-  :EUCLID_P keyval_get tonum_int_free
+  :EUCLID_P _section_keyval_get tonum_int_free
   dup 0 < if drop 0 endif
 ;
 
 : get_euclid_l
   # Euclidean large onset additional pulses
-  :EUCLID_L keyval_get tonum_int_free
+  :EUCLID_L _section_keyval_get tonum_int_free
   dup 0 < if drop 0 endif
 ;
 
 : get_euclid_s
   # Euclidean small onset additional pulses
-  :EUCLID_S keyval_get tonum_int_free
+  :EUCLID_S _section_keyval_get tonum_int_free
   dup 0 < if drop 0 endif
 ;

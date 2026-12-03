@@ -2062,11 +2062,15 @@ void dclang_execute() {
             tree_val = POP;
             search_key = (char *)(DCLANG_PTR)POP;
             tree_idx = (DCLANG_PTR)POP;
-            te_del = make_tree_entry(search_key, tree_val);
-            tdelete(te_del, &tree_roots[tree_idx], tree_compare_func);
-            te = make_tree_entry(search_key, tree_val);
-            retval = tsearch(te, &tree_roots[tree_idx], tree_compare_func);
-            push((*(struct tree_entry **)retval)->value);
+            struct tree_entry lookup = { .key = search_key };
+            retval = tfind(&lookup, &tree_roots[tree_idx], tree_compare_func);
+            if (retval) {
+                (*(struct tree_entry **)retval)->value = tree_val;
+            } else {
+                te = make_tree_entry(search_key, tree_val);
+                tsearch(te, &tree_roots[tree_idx], tree_compare_func);
+            }
+            push(tree_val);
             NEXT;
         OP_TREEWALK:
             if (data_stack_ptr < 1) {

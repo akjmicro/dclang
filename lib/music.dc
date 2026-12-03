@@ -293,27 +293,16 @@ var loading_custom_gamut        custom_gamut_0 loading_custom_gamut !
 
 : process_custom_scale
   mark
-  get_gamut
-    dup
-      current_gamut_str @
-    str=
-    if
-      drop
-      rewind
-      return
-    else
-      current_gamut_str @ over str+ drop
-      process_fraction_list
-    endif
-  ###################################################
-  # now we need to toggle the custom gamut targets, #
-  # and point the active gamut to `scale`, and the  #
-  # `gamut_idx` + 1 as `custom_size`                #
-  ###################################################
-  _toggle_gamuts
+  get_gamut dup current_gamut_str @ str= if
+    drop
+  else
+    current_gamut_str @ over dup strlen 1 + mempcpy drop
+    process_fraction_list
+    _toggle_gamuts
+    gamut_idx @ custom_size !
+  endif
   active_custom_gamut @ scale !
-  gamut_idx @     custom_size !
-  custom_size     scale_size !
+  custom_size scale_size !
   rewind
 ;
 
@@ -412,7 +401,13 @@ set_scale
       get_edo i>f
     f/
   fpow
-  base_pitch @ f*
+  _section_active @ if
+    :BASE_PITCH _section_keyval_get tonum_float_free
+    dup 0.0 f= if drop base_pitch @ endif
+  else
+    base_pitch @
+  endif
+  f*
 ;
 
 ##############################
@@ -495,67 +490,11 @@ make_euc_space my_euc
       endif
 ;
 
-: euclidean_rhythm my_euc _euc ;
+: euclidean_rhythm _section_generator_start my_euc _euc ;
 
 ##################################
 # End Euclidean rhythm algorithm #
 ##################################
-
-########################################################
-# A general string-to-lgen generator, private.         #
-# The idea is it be used by the `do_*` words as below. #
-########################################################
-
-var _str_to_lgen_buf
-8192 mkbuf _str_to_lgen_buf !
-"tonum" const :tonum  # standard string for method used
-
-: _string_to_lgen { str_to_check cur_str lgen_struct method }
-    str_to_check keyval_get
-      dup
-        cur_str @
-      str= not
-      if
-      # first, copy the string to the `cur_str` so it's
-      # registered for future comparisons
-      dup
-        cur_str @
-        swap
-          dup strlen 1 +
-        mempcpy
-      drop
-      # next, copy it to the `strtok` buffer that consumes
-      # it for list creation
-      _str_to_lgen_buf @
-      swap
-        dup strlen 1 +
-      mempcpy
-    drop
-    # now create the list from the consumable buffer
-      _str_to_lgen_buf @ method linit
-    lgen_struct !
-    # initialize the current node counter:
-    0 lgen_struct 1 + !
-      else
-  drop
-      endif
-  lgen_struct true lgen
-;
-
-####################################################
-# Using the above generator for `rhythm_generator` #
-####################################################
-
-"euclidean"                const :euclidean
-"string"                   const :string
-# Deal with rhythm string setup
-"rh"  make_channel_string  const :rhythm_string
-var _cur_rhythm_str   2048 mkbuf _cur_rhythm_str !
-make_lgen_struct  _rhythm_lgen
-# Deal with gate string setup
-"gt"  make_channel_string  const :gate_string
-var _cur_gate_str   2048 mkbuf _cur_gate_str   !
-make_lgen_struct  _gate_lgen
 
 var __fraction_tok_holder__
 "\\" const :BACKSLASH
@@ -581,31 +520,92 @@ var __fraction_tok_holder__
   endif
 ;
 
-"_process_rhythm" const :process_rhythm
+# Each pattern keeps a count, a cursor, and parsed values. A 2047-byte
+# control string can hold at most 1024 whitespace-delimited tokens.
+2048 const MUSIC_PATTERN_BYTES
+MUSIC_PATTERN_BYTES 2 / 2 + const MUSIC_PATTERN_CELLS
+var _music_pattern_buf MUSIC_PATTERN_BYTES mkbuf _music_pattern_buf !
+var _music_pattern_token
+var _rhythm_pattern MUSIC_PATTERN_CELLS allot
+var _gate_pattern MUSIC_PATTERN_CELLS allot
+var _attack_pattern MUSIC_PATTERN_CELLS allot
+var _gain_pattern MUSIC_PATTERN_CELLS allot
+
+: _music_pattern_value { pattern token }
+  pattern _rhythm_pattern = if token _process_rhythm return endif
+  pattern _gate_pattern = if token _pattern_token_to_float return endif
+  token tonum
+;
+
+: _parse_music_pattern { pattern token }
+  token null = if return endif
+  pattern token _music_pattern_value pattern 2 + pattern @ + !
+  pattern inc!
+  pattern
+  null :list_token_delimiters _music_pattern_token strtok
+  _parse_music_pattern
+;
+
+: _reload_music_pattern { value current pattern }
+  current value value strlen MUSIC_PATTERN_BYTES 1 - min mempcpy
+  0 1 memset drop
+  _music_pattern_buf @ current current strlen 1 + mempcpy drop
+  0 pattern !
+  0 pattern 1 + !
+  pattern
+  _music_pattern_buf @ :list_token_delimiters _music_pattern_token strtok
+  _parse_music_pattern
+;
+
+: _next_music_pattern { pattern }
+  pattern @ 0 = if 0 return endif
+  pattern 1 + @ dup pattern 2 + + @
+  swap 1 + pattern @ % pattern 1 + !
+;
+
+: _string_to_pattern { key current pattern }
+  key _section_keyval_get
+  dup current str= if
+    drop
+  else
+    current pattern _reload_music_pattern
+  endif
+  pattern _next_music_pattern
+;
+
+####################################################
+# Using the above generator for `rhythm_generator` #
+####################################################
+
+"euclidean"                const :euclidean
+"string"                   const :string
+# Deal with rhythm string setup
+var _cur_rhythm_str MUSIC_PATTERN_BYTES mkbuf _cur_rhythm_str !
+# Deal with gate string setup
+var _cur_gate_str MUSIC_PATTERN_BYTES mkbuf _cur_gate_str   !
 
 : _do_rhythm_string
   :rhythm_string
-    _cur_rhythm_str
-      _rhythm_lgen
-        :process_rhythm
-  _string_to_lgen
+    _cur_rhythm_str @
+      _rhythm_pattern
+  _string_to_pattern
   dup 0.0 f= if drop 1.0 endif
 ;
 
 : _do_gate_string
   :gate_string
-    _cur_gate_str
-      _gate_lgen
-        "_pattern_token_to_float"
-  _string_to_lgen
+    _cur_gate_str @
+      _gate_pattern
+  _string_to_pattern
   dup 0.0 f< if drop 0.0 endif
   dup 1.0 f> if drop 1.0 endif
 ;
 
 : rhythm_generator
+  _section_generator_start
   get_rhythm_type
   dup :euclidean str= if
-    drop euclidean_rhythm i>f
+    drop my_euc _euc i>f
   else
     dup :string str= if
       drop _do_rhythm_string
@@ -623,7 +623,7 @@ var __fraction_tok_holder__
 # Some algorithmic stuff #
 ##########################
 
-: data_player #( number -- out_edo_degree )
+: _data_player #( number -- out_edo_degree )
   ######################################################
   # Feed it a number, go ahead. It knows how to return #
   # the current scale, indexed off that number, and    #
@@ -656,24 +656,30 @@ var __fraction_tok_holder__
     fround      # integer EDO value now on stack, ready for `edo_degree_to_[midi|hz]`
 ;
 
+: data_player
+  _section_generator_start _data_player
+;
+
 : fraction_music { expansion_struct }
+  _section_generator_start
   get_base expansion_struct _set_base
   get_div  expansion_struct _set_div
     expansion_struct gen_digit_expansion
       get_mul
     *
-  data_player
+  _data_player
 ;
 
 var digit_sum_counter
 
 : digit_sum_music
+  _section_generator_start
   digit_sum_counter @
     get_mul
   *
     get_base
   digit_sum
-  data_player
+  _data_player
   # increment the counter
   digit_sum_counter @
     1 +
@@ -701,35 +707,28 @@ var _current_prime_music_degree
 # Sequence attack volumes! #
 ############################
 
-# alternate singleton short key
-"at" make_channel_string   const :att
-
 # longer chain of attack values key
 # Attacks are unsigned 7-bit (0-127)
-"att" make_channel_string  const :attack_string
-var _cur_attack_str   2048 mkbuf _cur_attack_str !
-make_lgen_struct  _attack_lgen
+var _cur_attack_str MUSIC_PATTERN_BYTES mkbuf _cur_attack_str !
 
 : do_attack_string
+  _section_generator_start
   :attack_string
-    _cur_attack_str
-      _attack_lgen
-        :tonum
-  _string_to_lgen
+    _cur_attack_str @
+      _attack_pattern
+  _string_to_pattern
 ;
 
 # Similar idea, but for OSC-based synths that use
 # floating-point 'gain', normalized from 0-1
-"gn" make_channel_string const :gain_string
-var _cur_gain_str 2048 mkbuf _cur_gain_str !
-make_lgen_struct _gain_lgen
+var _cur_gain_str MUSIC_PATTERN_BYTES mkbuf _cur_gain_str !
 
 : do_gain_string
+  _section_generator_start
   :gain_string
-    _cur_gain_str
-      _gain_lgen
-        :tonum
-  _string_to_lgen
+    _cur_gain_str @
+      _gain_pattern
+  _string_to_pattern
 ;
 
 #########################################################################
@@ -820,7 +819,6 @@ _cur_edo @ _update_note_symbol_tree
 #############################################################
 # Iterate through a symbol string and calculate EDO pitches #
 #############################################################
-"sym" make_channel_string  const :symbol_string
 var _cur_sym_str   8192 mkbuf _cur_sym_str !
 var _cur_sym_str_ptr
 var _sym_token_buf  16 mkbuf _sym_token_buf !
@@ -860,7 +858,8 @@ var _sym_token_buf  16 mkbuf _sym_token_buf !
 ;
 
 : do_symbol_string
-  :symbol_string keyval_get     # (symstr)
+  _section_generator_start
+  :symbol_string _section_keyval_get     # (symstr)
     dup                         # (symstr symstr)
       _cur_sym_str @            # (symstr symstr cur)
     str= not                    # (symstr bool?)
@@ -897,7 +896,6 @@ var _sym_token_buf  16 mkbuf _sym_token_buf !
 ":"       const :COLON
 ";"       const :SEMICOLON
 "ABCDEFG" const :LETTERS
-"seq" make_channel_string const :_seq_string
 
 var _seq_degree    0 _seq_degree !
 var _seq_duration  1 _seq_duration !
@@ -925,10 +923,22 @@ var _eq_hold
   fround
 ;
 
+: _set_score_keyval { value key }
+  value key keyval_set
+  # Tokens are part of the score and take effect at their event.
+  _section_active @ if
+    key _section_record dup if
+      value swap _section_bank @ _section_store
+    else
+      drop
+    endif
+  endif
+;
+
 : _process_keyval_token { tok }
   tok :EQUALS _eq_hold strtok
     null :EQUALS _eq_hold strtok
-  swap keyval_set
+  swap _set_score_keyval
 ;
 
 : _process_duration_token { tok }
@@ -1082,7 +1092,8 @@ var _eq_hold
 ;
 
 : do_seq_string
-  :_seq_string keyval_get            # (seqstr)
+  _section_generator_start
+  :_seq_string _section_keyval_get            # (seqstr)
     dup                              # (seqstr seqstr)
       _cur_seq_str @                 # (seqstr seqstr cur)
     str= not                         # (seqstr bool?)
