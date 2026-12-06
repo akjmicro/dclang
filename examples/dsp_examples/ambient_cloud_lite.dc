@@ -13,10 +13,9 @@
         const :LAG_0p1
 0.5 fast_tanh const :SHAPE_NORM
 
-# Host-controlled output parameters. Both use a normalized 0.0--1.0 range so
-# midi_to_osc can provide soft takeover from a LaunchControl knob.
-var master_volume 1.0 master_volume !
-var ms_width      1.0 ms_width !
+var chance         0.37         chance !
+var master_volume  1.25  master_volume !
+var ms_width       1.0        ms_width !
 
 32 const :CONTROL_FRAMES
 1.0 :CONTROL_FRAMES i>f f/ const :CONTROL_RAMP
@@ -142,11 +141,11 @@ make_dcblock       my_dcblockR
   fcos cvs :pan_left +setn!
   rand_fb                          cvs :fb +setn!
   frand 0.25 f* 0.05 f+
-    frand :CHANCE f< abs i>f
+    frand chance @ f< abs i>f
   f*                               cvs :vol +setn!
   frand 2.0 f* 0.01 f+             cvs :lfo_freq +setn!
   frand 0.005 f*                   cvs :lfo_depth +setn!
-  frand :CHANCE f< if 1 else 0 endif cvs :active +setn!
+  frand chance @ f< if 1 else 0 endif cvs :active +setn!
 ;
 
 # These phases have dedicated cells because control ticks skip audio frames.
