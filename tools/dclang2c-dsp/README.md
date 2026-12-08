@@ -13,7 +13,7 @@ word must be a statically traceable, bounded stereo render operation obeying
 the restrictions documented in `docs/ai/GOTCHAS.md`.
 
 The `dclang_dsp.h`, `dclang_osc.h`, `dclang_fast_math.h`, and
-`dclang_phiverb.h` headers remain at the repository root because their kernels
+`dclang_phiverb.h` headers live in `include/` because their kernels
 are shared by the interpreter and generated DSP code. They are not private to
 this tool.
 

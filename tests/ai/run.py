@@ -10,7 +10,7 @@ def main():
  pc=load('tests/ai/primitives.json');sc=load('tests/ai/stdlib.json')
  names=[x['name'] for x in prim['primitives']]
  assert len(names)==268 and len(set(names))==268, 'primitive inventory mismatch'
- live=re.findall(r'add_primitive\("([^"]+)"', (ROOT/'libdclang.c').read_text())
+ live=re.findall(r'add_primitive\("([^"]+)"', (ROOT/"src"/"libdclang.c").read_text())
  assert names==live, 'primitive registry is stale relative to libdclang.c'
  assert all(x.get('stack_effect') for x in prim['primitives']), 'missing primitive stack signature'
  assert len(std['modules'])==20, 'module inventory mismatch'

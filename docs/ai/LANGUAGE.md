@@ -1,7 +1,7 @@
 # dclang Language Semantics
 
 **Status:** AI reference for the experimental typed-cell branch
-**Evidence:** `README.md`, `token.c`, `dclang.h`, and `libdclang.c` (2026-11-23).
+**Evidence:** `README.md`, `src/token.c`, `include/dclang.h`, and `src/libdclang.c` (2026-11-23).
 **Scope:** Core syntax and execution model, not a complete primitive reference.
 **Verification:** Source-reviewed unless explicitly marked as an executable test. No interpreter execution was performed for this draft.
 
@@ -13,10 +13,10 @@ dclang is a minimal, stack-based, reverse Polish notation (RPN) language. Its sy
 
 ## 2. Tokens, comments, numbers, and strings
 
-- Ordinary tokens are separated by whitespace (`token.c:get_token`).
+- Ordinary tokens are separated by whitespace (`src/token.c:get_token`).
 - `#` starts a comment through the end of the line.
 - Double quotes delimit string literals, which push a pointer/address value onto the stack. A string is not an implicit `(address length)` pair.
-- Escapes implemented by `token.c:stringfunc`: `\\b`, `\\t`, `\\n`, `\\r`, `\\xHH`, `\\uHHHH`, and `\\UHHHHHHHH`. Other backslash-escaped characters are passed through literally by the current implementation.
+- Escapes implemented by `src/token.c:stringfunc`: `\\b`, `\\t`, `\\n`, `\\r`, `\\xHH`, `\\uHHHH`, and `\\UHHHHHHHH`. Other backslash-escaped characters are passed through literally by the current implementation.
 - Decimal-point or decimal-exponent tokens are parsed as `DCLANG_FLT` and packed into a cell. Other numeric tokens are parsed as integers: a leading `-` selects signed parsing, while nonnegative input selects unsigned parsing. Hex integers are supported. The entire token must be valid.
 - Unknown tokens produce a syntax error; the current `compile_or_interpret` implementation clears the data stack on this path.
 - End-of-file terminates and executes a buffered final token even when the input has no trailing whitespace. This applies to files and `dclang -e` strings.
@@ -108,7 +108,7 @@ The README describes three arguments in this order: **limit, start, step** (its 
 
 ## 7. Local variables
 
-Locals are introduced within a definition by `{ name ... }`. The compiler emits instructions that pop incoming stack values into local slots; references to the names push their stored values. The implementation currently allocates eight local slots per call frame. See `libdclang.c:_repl`, `OP_SET_LOCAL`, and `OP_GET_LOCAL`.
+Locals are introduced within a definition by `{ name ... }`. The compiler emits instructions that pop incoming stack values into local slots; references to the names push their stored values. The implementation currently allocates eight local slots per call frame. See `src/libdclang.c:_repl`, `OP_SET_LOCAL`, and `OP_GET_LOCAL`.
 
 **Open verification items:** Document a tested multi-argument example establishing exact name-to-stack order; verify local assignment spelling and nested-call behavior before recommending these patterns. The compiler recognizes local-name tokens and a suffix-`!` assignment pattern, but the exact supported spelling and edge cases deserve tests.
 
@@ -199,7 +199,7 @@ An ordinary infinite playback word is not a valid entry point. Refactor one-samp
 
 ## 12. Strings, addresses, and memory ownership
 
-Strings are represented as address values on the stack. `token.c:stringfunc` allocates string storage from the interpreter memory pool and null-terminates it. The source comments explicitly warn that repeated string creation consumes memory unless reclaimed; reuse strings by binding them to `const` or `var` when appropriate. The language is not garbage-collected.
+Strings are represented as address values on the stack. `src/token.c:stringfunc` allocates string storage from the interpreter memory pool and null-terminates it. The source comments explicitly warn that repeated string creation consumes memory unless reclaimed; reuse strings by binding them to `const` or `var` when appropriate. The language is not garbage-collected.
 
 `mkbuf`, `free`, `mark`, `rewind`, and other allocation facilities must be documented with precise lifetime/ownership rules before an AI should generate complex memory-management code. Never assume Python-like automatic object lifetime.
 
@@ -230,16 +230,16 @@ Before producing nontrivial dclang code:
 | Topic | Primary evidence |
 | --- | --- |
 | Intro, examples, composability | `README.md` |
-| Tokenization, strings, comments | `token.c:get_token`, `token.c:stringfunc` |
-| Definitions and locals declaration | `libdclang.c:_repl` |
-| Word lookup and compilation | `libdclang.c:compile_or_interpret` |
-| Loop execution | `libdclang.c:OP_TIMES`, `OP_AGAIN`, `OP_FOR`, `OP_NEXT` |
-| Conditionals | `libdclang.c:OP_IF`, `OP_ELSE`, `OP_ENDIF`, `OP_JUMPZ` |
-| Local runtime | `libdclang.c:OP_SET_LOCAL`, `OP_GET_LOCAL` |
-| Fused stack and variable mutation | `libdclang.c:OP_INC` through `OP_SSETN`, `OP_PEEKOFFSET` through `OP_POKEOFFSET_SETN` |
-| DSP wrappers and state layout | `lib/dsp.dc`, `dclang_osc.h`, `dclang_dsp.h`, `dclang_phiverb.h` |
+| Tokenization, strings, comments | `src/token.c:get_token`, `src/token.c:stringfunc` |
+| Definitions and locals declaration | `src/libdclang.c:_repl` |
+| Word lookup and compilation | `src/libdclang.c:compile_or_interpret` |
+| Loop execution | `src/libdclang.c:OP_TIMES`, `OP_AGAIN`, `OP_FOR`, `OP_NEXT` |
+| Conditionals | `src/libdclang.c:OP_IF`, `OP_ELSE`, `OP_ENDIF`, `OP_JUMPZ` |
+| Local runtime | `src/libdclang.c:OP_SET_LOCAL`, `OP_GET_LOCAL` |
+| Fused stack and variable mutation | `src/libdclang.c:OP_INC` through `OP_SSETN`, `OP_PEEKOFFSET` through `OP_POKEOFFSET_SETN` |
+| DSP wrappers and state layout | `lib/dsp.dc`, `include/dclang_osc.h`, `include/dclang_dsp.h`, `include/dclang_phiverb.h` |
 | Faust reverb generation | `contrib/generate_phiverb.py` |
-| Approximate DSP math | `dclang_fast_math.h` |
+| Approximate DSP math | `include/dclang_fast_math.h` |
 | Ahead-of-time DSP compilation | `tools/dclang2c-dsp/dclang2c-dsp.c` |
 
 *Next phase: extend runtime verification beyond the current assertion fixtures and source-reviewed DSP signatures.*

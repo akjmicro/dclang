@@ -551,7 +551,7 @@ sets the 32-bit target automatically.
 make -f Makefile.linux dclang2c-dsp   # use Makefile.mac on macOS
 DCLANG_LIBS="$PWD/lib" SR=44100 \
   ./dclang2c-dsp instrument.dc render_frame instrument.c
-cc -O3 -ffp-contract=off -I"$PWD" -c instrument.c
+cc -O3 -ffp-contract=off -I"$PWD/include" -c instrument.c
 ```
 
 The direct command defaults to the host width. For a manually managed Bela
@@ -614,8 +614,8 @@ entry point and omit any top-level playback command. Call
 buffer of `2 * frames` interleaved samples. `float` is the default render API
 for Bela; desktop users may compile generated code with
 `-DDCLANG2C_SAMPLE_TYPE=double` and declare a matching `double *` caller API.
-Link the generated code with `-lm`. Copy `dclang_dsp.h`, `dclang_osc.h`, `dclang_fast_math.h`, and
-`dclang_phiverb.h` with the generated source when building on another machine. The generated program does not link against
+Link the generated code with `-lm`. Copy `include/dclang_dsp.h`, `include/dclang_osc.h`, `include/dclang_fast_math.h`, and
+`include/dclang_phiverb.h` with the generated source when building on another machine. The generated program does not link against
 `libdclang`.
 
 `dclang_phiverb.h` is generated from the Faust library rather than maintained

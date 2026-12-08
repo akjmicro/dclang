@@ -76,7 +76,7 @@ def postprocess(source):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("phiverb_lib", type=Path)
-    parser.add_argument("output", nargs="?", type=Path, default=Path("dclang_phiverb.h"))
+    parser.add_argument("output", nargs="?", type=Path, default=Path("include/dclang_phiverb.h"))
     args = parser.parse_args()
     library = args.phiverb_lib.resolve()
     if not library.is_file():

@@ -33,10 +33,10 @@ Born on 2018-05-05 */
 #include <portmidi.h>
 #include <porttime.h>
 #include <sqlite3.h>
-#include "./noheap/malloc.c"
-#include "./noheap/ht.c"
-#include "./noheap/trees.c"
-#include "./noheap/llist.c"
+#include "../src/noheap/malloc.c"
+#include "../src/noheap/ht.c"
+#include "../src/noheap/trees.c"
+#include "../src/noheap/llist.c"
 
 // data type macros
 #if UINTPTR_MAX == UINT64_MAX

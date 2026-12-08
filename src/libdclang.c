@@ -3951,7 +3951,16 @@ void dclang_execute() {
             char *pattern = (char *)pattern_ptr_addr;
             // Compile the regex pattern
             regex = (regex_t *)dclang_malloc(sizeof(regex_t));
-            if (regcomp(regex, pattern, (DCLANG_INT)regex_flags)!= 0)
+            // lib/regex.dc uses fixed portable cflags (1 extended, 2 icase, 4 newline);
+            // the native REG_* values differ between libcs (e.g. macOS REG_NEWLINE is 8, REG_NOSUB is 4)
+            int native_cflags = ((regex_flags & 1) ? REG_EXTENDED : 0)
+                              | ((regex_flags & 2) ? REG_ICASE : 0)
+                              | ((regex_flags & 4) ? REG_NEWLINE : 0);
+#ifdef REG_ENHANCED
+            // macOS: needed for non-greedy operators such as `*?`, which glibc accepts by default
+            native_cflags |= REG_ENHANCED;
+#endif
+            if (regcomp(regex, pattern, native_cflags)!= 0)
             {
                 perror("_regcomp -- Error compiling regex pattern\n");
                 dclang_free(regex);
