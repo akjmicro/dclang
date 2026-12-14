@@ -66,7 +66,7 @@ var char_d
   6 times       # known in advance not to go beyond the midpoint we need
     next_characteristic
     next_frac_to_split
-    inf times
+    32 times
       increment_fraction
       copy_and_divide
       check_bigger

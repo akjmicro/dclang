@@ -35,10 +35,10 @@ var start
 0 start !
 
 var end
-1024 end !
+8193 end !
 
 var study_end
-129 study_end !
+257 study_end !
 
 # used by the `draw_sample_infinite` routines as a global index
 var x

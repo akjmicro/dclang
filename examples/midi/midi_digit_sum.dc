@@ -12,7 +12,7 @@
   ###########
   # note on #
   ###########
-  100
+  do_attack_string
     digit_sum_music dup svpush
       midi_channel @ 1 -
   edo_degree_to_midi

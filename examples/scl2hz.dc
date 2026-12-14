@@ -6,12 +6,27 @@
 "!" const :bang
 "/" const :slash
 
-# Get the filename
-var filename_to_open
-"SCALA_FILE" envget filename_to_open !
 # Open file and assign file pointer
 var myfile
-filename_to_open @ "r" fopen myfile !
+
+: test_file
+  "SCALA_FILE" envget dup
+  0 = if
+    drop
+    "You didn't provide SCALA_FILE as an envvar!" print cr
+    0 exit
+  else
+    "r" fopen dup
+    -1 = if
+      drop
+      0 exit
+    else
+      myfile !
+    endif
+  endif
+;
+
+test_file
 
 # data master array
 var master_array 128 allot
@@ -26,17 +41,16 @@ var idx 0 idx !
 ;
 
 : go_past_solo_bang
-  inf times
-    myfile @ freadline
-    0 = if
-      exittimes
+  myfile @ freadline
+  0 = if
+    return
+  else
+    is_bang_alone? if
+      return
     else
-      is_bang_alone? if
-        exittimes
-      else
-        again
-      endif
+      go_past_solo_bang
     endif
+  endif
 ;
 
 : write_and_advance
@@ -60,20 +74,19 @@ var idx 0 idx !
 var myline  # place to put line of text
 
 : read_data
-  inf times
-    myfile @ freadline
-    -1 = if
-      exittimes
+  myfile @ freadline
+  -1 = if
+    return
+  else
+    myline !
+    myline @ :slash strfind
+    if
+      myline @ calc_and_write_fraction
     else
-      myline !
-      myline @ :slash strfind
-      if
-        myline @ calc_and_write_fraction
-      else
-        myline @ calc_and_write_cents
-      endif
-  again
+      myline @ calc_and_write_cents
     endif
+    read_data
+  endif
 ;
 
 : show_data

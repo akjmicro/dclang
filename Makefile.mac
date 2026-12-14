@@ -95,7 +95,7 @@ clean:
 	rm -rf examples/*~ *~ dclang dclang2c-dsp libtest *.o *.so
 
 docker-image:
-	docker build --network host \
-	             -t akjmicro17/dclang:latest --load \
-	             -f contrib/Dockerfile \
-	             .
+	docker buildx build \
+	  --platform linux/amd64,linux/arm64 \
+	  --tag akjmicro17/dclang:latest \
+	  --push -f contrib/Dockerfile .

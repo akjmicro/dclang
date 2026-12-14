@@ -24,7 +24,7 @@ lmake denominators !
   denominators @ d1 lpush
   denominators @ d2 lpush
   loops times
-    inf times
+    0xffffffff times
       numerators @ lsize 1 - curidx = if
         0 curidx!
         exittimes

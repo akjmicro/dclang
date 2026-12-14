@@ -7,21 +7,20 @@
 var osc_prefix  "OSC_PREFIX" envget osc_prefix !
 
 : _main
-  inf times
-    block_sigint
-    # note on
-    osc_prefix @
-      primes_music
-      edo_degree_to_hz
-        do_gain_string
-    osc_synth_note_on
-    rhythm_generator get_on_gate
-    # note off
-    osc_prefix @
-    osc_synth_note_off
-    get_off_gate
-    unblock_sigint
-  again
+  block_sigint
+  # note on
+  osc_prefix @
+    primes_music
+    edo_degree_to_hz
+      do_gain_string
+  osc_synth_note_on
+  rhythm_generator get_on_gate
+  # note off
+  osc_prefix @
+  osc_synth_note_off
+  get_off_gate
+  unblock_sigint
+  _main
 ;
 
 : main

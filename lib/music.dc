@@ -178,8 +178,9 @@ archytas_size !
 create enharmonic 4_3 O- O- ,
                     0.0 O-    ,
                   4_3 O-    ,
-                    0.0       , 64_63    , 16_15    , 4_3    , 3_2 , 32_21 , 8_5 ,
-                    0.0 O+    , 64_63 O+ , 16_15 O+ , 4_3 O+ ,
+                    0.0       , 64_63    , 16_15    , 4_3    , 3_2    , 32_21    , 8_5    ,
+                    0.0 O+    , 64_63 O+ , 16_15 O+ , 4_3 O+ , 3_2 O+ , 32_21 O+ , 8_5 O+ ,
+                    0.0 O+ O+ ,
 var enharmonic_size
   here 1 - enharmonic -
 enharmonic_size !
