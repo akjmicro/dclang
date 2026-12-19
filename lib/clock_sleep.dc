@@ -3,3 +3,16 @@
 # hybrid algorithm: an efficient coarse sleep followed by a five-millisecond
 # busy-watch for precise musical-event timing.
 : sleep_until _sleep_until ;
+
+##########################################################################
+# Return the first grid boundary strictly after the supplied timestamp.  #
+# The caller supplies "now" as Unix seconds and nanoseconds. The grid    #
+# begins at the Unix epoch and repeats at the given positive interval in #
+# seconds. If "now" falls on a boundary, advance by one full interval.   #
+##########################################################################
+: _next_boundary  # ( s ns duration ) -- ( s ns )
+  { now_seconds now_nanoseconds duration }
+  now_seconds now_nanoseconds
+  duration now_seconds now_nanoseconds duration _clock% f-
+  _clock+
+;

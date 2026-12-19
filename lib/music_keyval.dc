@@ -89,8 +89,6 @@ var remainder 1 remainder !
 "start_timestamp"  const :START_TIMESTAMP
 "bpm"              const :BPM
 "beat_period"      const :BEAT_PERIOD
-"gt" make_channel_string
-                   const :GATE
 # DSP example tempo stuff
 "drum_tempo"       const :DRUM_TEMPO
 "bass_tempo"       const :BASS_TEMPO
@@ -110,6 +108,7 @@ var remainder 1 remainder !
 "tr" make_channel_string
                    const :TRANSPOSE
 # rhythm stuff
+"rhythm_type"      const :RHYTHM_TYPE
 "eun" make_channel_string
                    const :EUCLID_N
 "euk" make_channel_string
@@ -120,51 +119,120 @@ var remainder 1 remainder !
                    const :EUCLID_L
 "eus" make_channel_string
                    const :EUCLID_S
-"rhythm_type"      const :RHYTHM_TYPE
-# used for keeping a value within a certain range:
-"wr" make_channel_string
-                   const :WRAP
 ###########################################################################
 # common for things like "gen_digit_expansion" and "digit_sum" algorithms #
 ###########################################################################
 "base"  make_channel_string
                    const :BASE
-# for "gen_digit_expansion" based algorithms:
+# for `gen_digit_expansion` based algorithms:
 "div"   make_channel_string
                    const :DIV
-# for "digit_sum" fractal algorithms as well as gen_digit_expansion:
+# for `digit_sum` algorithm` as well as `gen_digit_expansion`:
 "mul"   make_channel_string
                    const :MUL
 # for chaos-based randomness:
 "chaos" make_channel_string
                    const :CHAOS
-
+# used for keeping a value within a certain range:
+"wr" make_channel_string
+                   const :WRAP
 # Channel-specific section patterns.
 "rh"  make_channel_string const :rhythm_string
-:GATE const :gate_string
-"att" make_channel_string const :attack_string
+"gt"  make_channel_string const :gate_string
+"at"  make_channel_string const :attack_string
 "gn"  make_channel_string const :gain_string
 "sym" make_channel_string const :symbol_string
 "seq" make_channel_string const :_seq_string
 
-# Each record holds the key, capacity, and the start of its two string banks.
-# freadline shares its storage. Copy each value before reading the next key.
-27 const _SECTION_CONTROL_COUNT
-var _section_controls _SECTION_CONTROL_COUNT 3 * allot
+# Section controls are registered once at import. Each owns two adjacent
+# strings so a new capture can replace the pending values during a held note.
+27 const _SECTION_CONTROL_CAPACITY
+2 const _SECTION_BANK_COUNT
+1 const _CONTROL_CAPACITY_OFFSET
+2 const _CONTROL_BUFFERS_OFFSET
+3 const _CONTROL_CELLS
+var _section_controls _SECTION_CONTROL_CAPACITY _CONTROL_CELLS * allot
 var _section_control_count
-var _section_storage_size
 tmake const _section_index
 
-: _section_register { key capacity record }
-  key record !
-  capacity record 1 + !
-  capacity 2 * _section_storage_size 0 +incn!
+###############################################################
+# Find a control record by its zero-based registration index. #
+###############################################################
+: _control_at  # ( index ) -- ( record )
+  _CONTROL_CELLS * _section_controls +
+;
+
+#####################################################################
+# Look up a control by key. Return zero if the key is unregistered. #
+#####################################################################
+: _section_record  # ( key ) -- ( record_or_zero )
+  _section_index swap t@
+;
+
+################################################
+# Read the file key associated with a control. #
+################################################
+: _control_key  # ( record ) -- ( key )
+  @
+;
+
+###########################################
+# Store the file key in a control record. #
+###########################################
+: _control_key!  # ( key record ) -- ()
+  !
+;
+
+########################################################################
+# Read the byte capacity of one bank, including its string terminator. #
+########################################################################
+: _control_capacity  # ( record ) -- ( bytes )
+  _CONTROL_CAPACITY_OFFSET + @
+;
+
+#############################################################
+# Set the byte capacity of each bank in the control record. #
+#############################################################
+: _control_capacity!  # ( bytes record ) -- ()
+  _CONTROL_CAPACITY_OFFSET + !
+;
+
+#########################################################################
+# Return the start of the storage shared by both banks of this control. #
+#########################################################################
+: _control_buffers  # ( record ) -- ( address )
+  _CONTROL_BUFFERS_OFFSET + @
+;
+
+##########################################################################
+# Save the base address of the two adjacent banks in the control record. #
+##########################################################################
+: _control_buffers!  # ( address record ) -- ()
+  _CONTROL_BUFFERS_OFFSET + !
+;
+
+############################################################################
+# Initialize a control record, allocate both banks and index the record by #
+# key. Capacity specifies the number of bytes per bank.                    #
+############################################################################
+: _section_register  # ( key capacity record ) -- ()
+  { key capacity record }
+  key record _control_key!
+  capacity record _control_capacity!
+  capacity _SECTION_BANK_COUNT * mkbuf record _control_buffers!
   _section_index key record t! drop
   _section_control_count inc!
 ;
 
-: _section_control
-  _section_controls _section_control_count @ 3 * + _section_register
+###########################################################################
+# Register a control in the next available slot at import time. Stop with #
+# an error if the registry is full.                                       #
+###########################################################################
+: _section_control  # ( key capacity ) -- ()
+  _section_control_count @ _SECTION_CONTROL_CAPACITY >= if
+    "Too many section controls" print cr 1 exit
+  endif
+  _section_control_count @ _control_at _section_register
 ;
 
 :BPM 128 _section_control
@@ -188,50 +256,76 @@ tmake const _section_index
 :EUCLID_L 128 _section_control
 :EUCLID_S 128 _section_control
 :rhythm_string 2048 _section_control
-:GATE 2048 _section_control
-"at" make_channel_string const :att
-:att 128 _section_control
+:gate_string 2048 _section_control
 :attack_string 2048 _section_control
 :gain_string 2048 _section_control
 :symbol_string 8192 _section_control
 :_seq_string 8192 _section_control
 
-: _section_init_buffers
-  _section_storage_size @ mkbuf
-  _SECTION_CONTROL_COUNT times
-    _section_controls i 3 * + dup 2 + 2 pick swap !
-    1 + @ 2 * +
-  again
-  drop
-;
-
-_section_init_buffers
-
-var _section_period
-var _section_seconds
-var _section_nanoseconds
-var _section_timed
-var _section_active
-var _section_pending
+# Capture writes the other bank. Publication switches readers to it.
+var _section_active   # Registered keys read from the published bank.
+var _section_pending  # A capture is ready for the next note.
 var _section_bank
 
-: _section_record _section_index swap t@ ;
-: _section_pending_bank 1 _section_bank @ - ;
-
-: _section_buffer { record bank }
-  record 2 + @ record 1 + @ bank * +
+#####################################################################
+# Select the bank opposite the published bank for the next capture. #
+#####################################################################
+: _section_pending_bank  # () -- ( bank )
+  1 _section_bank @ -
 ;
 
-: _section_store { value record bank }
-  record bank _section_buffer value value strlen record 1 + @ 1 - min
+################################################################
+# Locate the start of a control's string in the selected bank. #
+################################################################
+: _section_buffer  # ( record bank ) -- ( address )
+  { record bank }
+  record _control_buffers record _control_capacity bank * +
+;
+
+##########################################################################
+# Copy a string into the selected bank, truncating it as needed to leave #
+# room for the terminating zero byte.                                    #
+##########################################################################
+: _section_store  # ( value record bank ) -- ()
+  { value record bank }
+  record bank _section_buffer
+  value value strlen record _control_capacity 1 - min
   mempcpy 0 1 memset drop
 ;
 
-: _section_capture_control { record }
-  record @ keyval_get record _section_pending_bank _section_store
+#######################################################################
+# Copy one live value into the pending bank before the next file read #
+# reuses the shared line buffer.                                      #
+#######################################################################
+: _section_capture_control  # ( record ) -- ()
+  { record }
+  record _control_key keyval_get record _section_pending_bank _section_store
 ;
 
-: _section_keyval_get { key }
+############################################################################
+# Capture all registered controls into the pending bank and mark it ready. #
+# A later capture replaces any unpublished values.                         #
+############################################################################
+: _section_capture_controls  # () -- ()
+  _section_control_count @ times
+    i _control_at _section_capture_control
+  again
+  true _section_pending !
+;
+
+#############################################################
+# Read a registered key's string from the pending snapshot. #
+#############################################################
+: _section_pending_value  # ( key ) -- ( value )
+  _section_record _section_pending_bank _section_buffer
+;
+
+#####################################################################
+# Read the published value when snapshots are active and the key is #
+# registered. Otherwise read the live file.                         #
+#####################################################################
+: _section_keyval_get  # ( key ) -- ( value )
+  { key }
   _section_active @ if
     key _section_record dup if _section_bank @ _section_buffer return endif
     drop
@@ -239,7 +333,38 @@ var _section_bank
   key keyval_get
 ;
 
-: _section_period_for { bpm beats }
+##########################################################################
+# Apply an inline score edit at its event. Write the file and update the #
+# active snapshot for registered controls, leaving any pending capture   #
+# intact.                                                                #
+##########################################################################
+: _set_score_keyval  # ( value key ) -- ()
+  { value key }
+  value key keyval_set
+  # Tokens are part of the score and take effect at their event.
+  _section_active @ if
+    key _section_record dup if
+      value swap _section_bank @ _section_store
+    else
+      drop
+    endif
+  endif
+;
+
+# The clock follows the latest capture, even while the sounding note
+# still reads the previous bank. A zero duration enables live reads at publish.
+var _scheduler_duration
+var _section_seconds
+var _section_nanoseconds
+var _section_timed  # The note waits drive capture instead of generator calls.
+
+#######################################################################
+# Convert a beat count at the given tempo to seconds. Return 0.0 to   #
+# disable scheduling for invalid inputs or durations shorter than one #
+# nanosecond.                                                         #
+#######################################################################
+: _section_duration  # ( bpm beats ) -- ( duration )
+  { bpm beats }
   bpm 0.0 f> beats 0.0 f> and if
     beats 60.0 f* bpm f/
     # Sub-nanosecond and nonfinite durations cannot form clock deadlines.
@@ -249,83 +374,130 @@ var _section_bank
   0.0
 ;
 
-: _live_section_period
+########################################################################
+# Calculate the section duration in seconds from the live BPM and beat #
+# period files.                                                        #
+########################################################################
+: _live_section_duration  # () -- ( duration )
   :BPM keyval_get tonum_float_free
   :BEAT_PERIOD keyval_get tonum_float_free
-  _section_period_for
+  _section_duration
 ;
 
-: _section_deadline { seconds nanoseconds period }
-  seconds nanoseconds
-  period seconds nanoseconds period _clock% f-
-  _clock+
-;
-
-: _section_due { seconds nanoseconds }
+#########################################################################
+# Test whether the supplied timestamp is at or past the saved deadline. #
+#########################################################################
+: _section_deadline_reached  # ( seconds nanoseconds ) -- ( flag )
+  { seconds nanoseconds }
   seconds _section_seconds @ >
   seconds _section_seconds @ =
     nanoseconds _section_nanoseconds @ >= and or
 ;
 
-: _section_schedule { seconds nanoseconds period }
-  period 0.0 f> if
+#######################################################################
+# Save the next deadline. Advance from the previous boundary on an    #
+# unchanged grid. Recalculate from the supplied time after a duration #
+# change or skipped boundaries. A zero duration disables scheduling.  #
+#######################################################################
+: _section_schedule  # ( seconds nanoseconds duration ) -- ()
+  { seconds nanoseconds duration }
+  duration 0.0 f> if
     # Advance from the saved boundary when the grid is unchanged.
-    period _section_period @ f= if
-      _section_seconds @ _section_nanoseconds @ period _clock+
+    duration _scheduler_duration @ f= if
+      _section_seconds @ _section_nanoseconds @ duration _clock+
     else
-      seconds nanoseconds period _section_deadline
+      seconds nanoseconds duration _next_boundary
     endif
     _section_nanoseconds ! _section_seconds !
     # A long pause can skip multiple boundaries.
-    seconds nanoseconds _section_due if
-      seconds nanoseconds period _section_deadline
+    seconds nanoseconds _section_deadline_reached if
+      seconds nanoseconds duration _next_boundary
       _section_nanoseconds ! _section_seconds !
     endif
   endif
-  period _section_period !
+  duration _scheduler_duration !
 ;
 
-: _section_capture_at { seconds nanoseconds }
-  _section_period @ 0.0 f> if
-    seconds nanoseconds _section_due not if return endif
+############################################################################
+# Calculate the next section duration in seconds from the captured BPM and #
+# beat period, even while the current note uses the previous snapshot.     #
+############################################################################
+: _pending_section_duration  # () -- ( duration )
+  :BPM _section_pending_value tonum_float_free
+  :BEAT_PERIOD _section_pending_value tonum_float_free
+  _section_duration
+;
+
+#########################################################################
+# Check whether the saved deadline has arrived. When scheduling is off, #
+# check whether live settings now enable quantization.                  #
+#########################################################################
+: _section_capture_due  # ( seconds nanoseconds ) -- ( flag )
+  { seconds nanoseconds }
+  _scheduler_duration @ 0.0 f> if
+    seconds nanoseconds _section_deadline_reached
   else
-    _live_section_period 0.0 f<= if return endif
+    # Poll live settings until quantization is enabled.
+    _live_section_duration 0.0 f>
   endif
-
-  _SECTION_CONTROL_COUNT times
-    _section_controls i 3 * + _section_capture_control
-  again
-
-  seconds nanoseconds
-  :BPM _section_record _section_pending_bank _section_buffer tonum_float_free
-  :BEAT_PERIOD _section_record _section_pending_bank _section_buffer tonum_float_free
-  _section_period_for _section_schedule
-  true _section_pending !
 ;
 
-: _section_publish
+#########################################################################
+# If capture is due, sample the controls and schedule the next boundary #
+# using the captured tempo. Keep the current snapshot visible until     #
+# publication.                                                          #
+#########################################################################
+: _section_capture_at  # ( seconds nanoseconds ) -- ()
+  { seconds nanoseconds }
+  seconds nanoseconds _section_capture_due if
+    _section_capture_controls
+    seconds nanoseconds _pending_section_duration _section_schedule
+  endif
+;
+
+###########################################################################
+# Make the latest pending capture visible by switching banks. Resume live #
+# reads if the captured duration is zero. Do nothing without a pending    #
+# capture.                                                                #
+###########################################################################
+: _section_publish  # () -- ()
   _section_pending @ if
     _section_pending_bank _section_bank !
-    _section_period @ 0.0 f> _section_active !
+    _scheduler_duration @ 0.0 f> _section_active !
     false _section_pending !
   endif
 ;
 
-: _section_update_at
+###########################################################################
+# Capture if due at the supplied time, then publish any pending snapshot. #
+###########################################################################
+: _section_update_at  # ( seconds nanoseconds ) -- ()
   _section_capture_at _section_publish
 ;
 
-: _section_generator_start
+###########################################################################
+# Refresh controls at generator entry when the note clock does not manage #
+# section updates.                                                        #
+###########################################################################
+: _section_generator_start  # () -- ()
   _section_timed @ not if clock _section_update_at endif
 ;
 
-: _get_duration
+############################################################################
+# Calculate the length of one beat in seconds using the BPM visible to the #
+# current note.                                                            #
+############################################################################
+: _get_duration  # () -- ( seconds_per_beat )
   60.0 :BPM _section_keyval_get tonum_float_free f/
 ;
 
-: synchronized_start
-  clock _live_section_period dup 0.0 f> if
-    _section_deadline sleep_until
+###########################################################################
+# Wait for the next grid boundary using the live section duration. Return #
+# immediately when quantization is disabled.                              #
+###########################################################################
+: synchronized_start  # () -- ()
+  clock _live_section_duration dup 0.0 f> if
+    _next_boundary sleep_until
   else
     drop 2drop
   endif
@@ -367,20 +539,53 @@ var next_on_nanoseconds
 var next_off_seconds
 var next_off_nanoseconds
 
-: _next_on!  next_on_nanoseconds ! next_on_seconds ! ;
-: _next_on@  next_on_seconds @ next_on_nanoseconds @ ;
-: _next_off! next_off_nanoseconds ! next_off_seconds ! ;
-: _next_off@ next_off_seconds @ next_off_nanoseconds @ ;
+####################################################
+# Save the absolute deadline for the next note-on. #
+####################################################
+: _next_on!  # ( seconds nanoseconds ) -- ()
+  next_on_nanoseconds ! next_on_seconds !
+;
 
-: set_clock_start
+####################################################
+# Read the absolute deadline for the next note-on. #
+####################################################
+: _next_on@  # () -- ( seconds nanoseconds )
+  next_on_seconds @ next_on_nanoseconds @
+;
+
+########################################################
+# Save the absolute deadline for the current note-off. #
+########################################################
+: _next_off!  # ( seconds nanoseconds ) -- ()
+  next_off_nanoseconds ! next_off_seconds !
+;
+
+########################################################
+# Read the absolute deadline for the current note-off. #
+########################################################
+: _next_off@  # () -- ( seconds nanoseconds )
+  next_off_seconds @ next_off_nanoseconds @
+;
+
+############################################################################
+# Give the note clock control of section updates. Reset snapshot state,    #
+# anchor the first onset at the current time and load the initial controls #
+# if enabled.                                                              #
+############################################################################
+: set_clock_start  # () -- ()
   true _section_timed !
   false _section_active !
   false _section_pending !
-  0.0 _section_period !
+  0.0 _scheduler_duration !
   clock 2dup _next_on! _section_update_at
 ;
 
-: _iterate_clock { length gate }
+############################################################################
+# Schedule note-off and the next onset from the saved onset. Length is in  #
+# beats and gate is the fraction of that length for which the note sounds. #
+############################################################################
+: _iterate_clock  # ( length gate ) -- ()
+  { length gate }
   length _get_duration f*
   dup gate f*
   _next_on@
@@ -390,28 +595,48 @@ var next_off_nanoseconds
   seconds nanoseconds gated_duration _clock+ _next_off!
 ;
 
-# Capture file changes at section boundaries even during a sustained note.
-# Keep the current controls visible through note-off, then publish for the
-# next note. Neither wait changes the scheduled gate or onset deadline.
-: _section_wait { seconds nanoseconds }
-  _section_period @ 0.0 f> if
-    seconds nanoseconds _section_due if
-      _section_seconds @ _section_nanoseconds @ sleep_until
-      clock _section_capture_at
-      seconds nanoseconds _section_wait return
-    endif
+#########################################################################
+# Check whether scheduling is enabled and the next boundary falls at or #
+# before the target timestamp.                                          #
+#########################################################################
+: _section_boundary_due  # ( seconds nanoseconds ) -- ( flag )
+  _section_deadline_reached _scheduler_duration @ 0.0 f> and
+;
+
+######################################################################
+# Wait until the target timestamp, capturing controls at intervening #
+# section boundaries, including one exactly at the target. Leave     #
+# publication to the caller.                                         #
+######################################################################
+: _section_wait  # ( seconds nanoseconds ) -- ()
+  { seconds nanoseconds }
+  seconds nanoseconds _section_boundary_due if
+    _section_seconds @ _section_nanoseconds @ sleep_until
+    clock _section_capture_at
+    # Self-reference jumps back to check the same target against the new deadline.
+    seconds nanoseconds _section_wait
   endif
   seconds nanoseconds sleep_until
 ;
 
-: get_on_gate { length gate }
+##########################################################################
+# After note-on, schedule both deadlines and wait for note-off. Keep the #
+# current controls visible while the note sounds.                        #
+##########################################################################
+: get_on_gate  # ( length gate ) -- ()
+  { length gate }
   length gate _iterate_clock
   _next_off@ _section_wait
 ;
 
-: get_off_gate
+###########################################################################
+# After note-off, wait for the next onset and publish the latest capture. #
+# Check for newly enabled quantization when the clock has no pending      #
+# update.                                                                 #
+###########################################################################
+: get_off_gate  # () -- ()
   _next_on@ _section_wait
-  _section_period @ 0.0 f<= _section_pending @ not and if
+  _scheduler_duration @ 0.0 f<= _section_pending @ not and if
     clock _section_capture_at
   endif
   _section_publish

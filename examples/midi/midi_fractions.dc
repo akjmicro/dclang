@@ -19,7 +19,7 @@ make_digit_expansion_struct  gen_struct
   ###########
   # note on #
   ###########
-  100
+  do_attack_string
     gen_struct fraction_music dup svpush
       midi_channel @ 1 -
   edo_degree_to_midi

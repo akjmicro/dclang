@@ -360,6 +360,33 @@ make_digit_expansion_struct test_section_expansion
 
 test_section_controls
 
+# A sustained note can cross several boundaries before publication.
+: test_section_multiple_captures
+  depth { initial_depth }
+  "120" :BPM keyval_set
+  "2" :BEAT_PERIOD keyval_set
+  "12" :EDO keyval_set
+  20 0 _section_update_at
+
+  "19" :EDO keyval_set
+  21 0 _section_capture_at
+  get_edo 12 = assert
+  "31" :EDO keyval_set
+  22 0 _section_capture_at
+  get_edo 12 = assert
+
+  # Only the latest captured value survives, even with a newer file edit.
+  "24" :EDO keyval_set
+  _section_publish
+  get_edo 31 = assert
+  "0" :BEAT_PERIOD keyval_set
+  23 0 _section_update_at
+  get_edo 24 = assert
+  depth initial_depth = assert
+;
+
+test_section_multiple_captures
+
 : test_section_gate_wait
   depth { initial_depth }
   "120" :BPM keyval_set

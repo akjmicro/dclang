@@ -15,7 +15,7 @@
   # note on #
   ###########
   do_seq_string dup svpush
-    :att _section_keyval_get tonum_free
+    :attack_string _section_keyval_get tonum_free
     swap
       midi_channel @ 1 -
   edo_degree_to_midi

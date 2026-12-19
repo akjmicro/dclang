@@ -15,6 +15,12 @@
   nanoseconds 100000000 = assert
 
   10 250000000 1.0 _clock% 0.25 f= assert
+
+  10 250000000 0.5 _next_boundary
+  500000000 = assert 10 = assert
+  # Starting exactly on a boundary advances one full duration.
+  10 500000000 0.5 _next_boundary
+  0 = assert 11 = assert
 ;
 
 : test_monoclock

@@ -27,6 +27,30 @@ dclang is a minimal, stack-based, reverse Polish notation (RPN) language. Its sy
 "Hello there!" print cr
 ```
 
+### Box-comment style
+
+When writing or revising a boxed prose comment in dclang:
+
+- Aim for a limit of approximately 80 columns, including the framing characters.
+- Use an opening `# ` on each prose line. Wrap at word boundaries.
+- Align the closing `#` on every row. The longest text line has exactly one space before its closing `#`. Pad shorter lines as needed, including lines folded before a long word.
+- Separate paragraphs with an empty framed row. Use solid `#` borders of equal width, sized to fit the longest wrapped line.
+- Avoid whitespace after the closing `#`.
+
+For example:
+
+```dclang
+############################################################################
+# Capture all registered controls into the pending bank and mark it ready. #
+# A later capture replaces any unpublished values.                         #
+#                                                                          #
+# New paragraph for illustrating the principle in question!                #
+#                                                                          #
+# Previous paragraph didn't go more than one line but this one most        #
+# certainly does, and notice how I folded 'certainly'...                   #
+############################################################################
+```
+
 ## 3. Data stack and output
 
 The data stack is the central mechanism for passing arguments and results. Every stack and variable slot is one raw `uintptr_t` cell. The cell carries no runtime type tag: operators determine how its bits are interpreted. `DCLANG_FLT` is `double` when cells are 64-bit and `float` when cells are 32-bit.
@@ -72,6 +96,32 @@ A named word is declared with a colon, a whitespace-separated name, its body, an
 The REPL recognizes `:` and `;` as structural tokens. Definitions compile their bodies; calling a defined word executes its compiled instructions. **A space after `:` is required**: write `: square`, not `:square`.
 
 The compiler recognizes user-defined words, primitives, local variables, constants, variables, and numeric literals. Words must exist when referenced unless a supported self-reference is being compiled. The implementation has special handling for a definition referring to itself; do not generalize this to arbitrary forward declarations.
+
+### Word-definition layout
+
+An unannotated one-line definition may put its opening `:` and closing `;`
+on the same line.
+
+```dclang
+: myword { foo bar } foo bar * bar + ;
+```
+
+For multiline definitions and definitions with a stack-effect comment, put
+the closing `;` on a line by itself, aligned with the opening `:`. Put the
+stack-effect comment after the word name on the opening line, followed by
+any local declaration on its own indented line. Indent the body so the
+operations and their operands are easy to follow.
+
+```dclang
+: myword  # ( foo bar ) -- ( baz )
+  { foo bar }
+  foo
+    bar
+  *
+    bar
+  +
+;
+```
 
 ## 5. Conditionals
 

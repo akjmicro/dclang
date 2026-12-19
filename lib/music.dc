@@ -583,7 +583,7 @@ var _gain_pattern MUSIC_PATTERN_CELLS allot
 # Deal with rhythm string setup
 var _cur_rhythm_str MUSIC_PATTERN_BYTES mkbuf _cur_rhythm_str !
 # Deal with gate string setup
-var _cur_gate_str MUSIC_PATTERN_BYTES mkbuf _cur_gate_str   !
+var _cur_gate_str   MUSIC_PATTERN_BYTES mkbuf   _cur_gate_str !
 
 : _do_rhythm_string
   :rhythm_string
@@ -922,18 +922,6 @@ var _eq_hold
     get_edo i>f
   f*
   fround
-;
-
-: _set_score_keyval { value key }
-  value key keyval_set
-  # Tokens are part of the score and take effect at their event.
-  _section_active @ if
-    key _section_record dup if
-      value swap _section_bank @ _section_store
-    else
-      drop
-    endif
-  endif
 ;
 
 : _process_keyval_token { tok }
