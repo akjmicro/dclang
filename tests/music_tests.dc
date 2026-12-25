@@ -142,6 +142,51 @@ test_synchronized_start_contract
 
 test_tuning_math
 
+: test_pitch_gamut
+  depth { initial_depth }
+  "custom" :SCALE_TYPE keyval_set
+  "53" :EDO keyval_set
+  "0" :MODE keyval_set
+  "0" :WRAP keyval_set
+  "0" :TRANSPOSE keyval_set
+  "0 17 31 53" :GAMUT keyval_set
+  0 data_player 0 = assert
+  1 data_player 17 = assert
+  2 data_player 31 = assert
+  3 data_player 53 = assert
+  4 data_player 0 = assert
+  scale_size @ @ 4 = assert
+
+  # A silent ratio moves only the gamut accumulator. Score controls are ignored.
+  "11 4:5" :_seq_string keyval_set
+  do_seq_string 11 = assert
+  "C 4;5 5:6 edo=12 1\\8 C5 Ev 5/4 -1" :GAMUT keyval_set
+  1 data_player 31 = assert
+  2 data_player 53 = assert
+  3 data_player 17 = assert
+  4 data_player 17 = assert
+  5 data_player -1 = assert
+  scale_size @ @ 6 = assert
+  scale @ 4 + @ 5_4 f= assert
+  scale @ 1 + @ 3_2 f- fabs 0.000001 f< assert
+  get_edo 53 = assert
+  _seq_duration @ 1.0 f= assert
+  do_seq_string 28 = assert
+
+  # The same text must be reinterpreted when only the tuning changes.
+  "17 E 5/4" :GAMUT keyval_set
+  1 data_player 18 = assert
+  "12" :EDO keyval_set
+  0 data_player 17 = assert
+  1 data_player 4 = assert
+  2 data_player 4 = assert
+  scale @ 2 + @ 5_4 f= assert
+  "0" :SCALE_TYPE keyval_set
+  depth initial_depth = assert
+;
+
+test_pitch_gamut
+
 make_euc_space test_euc
 : test_euclidean_state
   test_euc 8 3 1 2 1 euc_init
@@ -181,33 +226,38 @@ test_euclidean_state
 
 test_euclidean_midi_timing
 
-: test_do_symbol_string
+: test_sequence_symbols
   # set to standard 12-edo and make a little arpeggio
   "12"               "edo" keyval_set
-  "C Eb G Bb"       "sym1" keyval_set
+  "C Eb G Bb"       "seq1" keyval_set
   # test iteration
-  do_symbol_string   0  = assert
-  do_symbol_string   3  = assert
-  do_symbol_string   7  = assert
-  do_symbol_string  10  = assert
-  do_symbol_string   0  = assert
+  do_seq_string 0 = assert
+  do_seq_string 3 = assert
+  do_seq_string 7 = assert
+  do_seq_string 10 = assert
+  do_seq_string 0 = assert
+  "^C vD #F bB" :_seq_string keyval_set
+  do_seq_string 1 = assert
+  do_seq_string 1 = assert
+  do_seq_string 6 = assert
+  do_seq_string 10 = assert
   # Now, 31-edo, and a little scale and octave drop
   "31"               "edo" keyval_set
-  "C D E G A# C2"   "sym1" keyval_set
-  do_symbol_string   0  = assert
-  do_symbol_string   5  = assert
-  do_symbol_string  10  = assert
-  do_symbol_string  18  = assert
-  do_symbol_string  25  = assert
-  do_symbol_string -62  = assert
+  "C D E G A# C2"   "seq1" keyval_set
+  do_seq_string 0 = assert
+  do_seq_string 5 = assert
+  do_seq_string 10 = assert
+  do_seq_string 18 = assert
+  do_seq_string 25 = assert
+  do_seq_string -62 = assert
   "53"               "edo" keyval_set
-  "A5 C#v6 E6"      "sym1" keyval_set
-  do_symbol_string  93  = assert
-  do_symbol_string 110  = assert
-  do_symbol_string 124  = assert
+  "A5 C#v6 E6"      "seq1" keyval_set
+  do_seq_string 93 = assert
+  do_seq_string 110 = assert
+  do_seq_string 124 = assert
 ;
 
-test_do_symbol_string
+test_sequence_symbols
 
 : _test_token { s }
   _seq_token_buf @ 0 128 memset
@@ -223,17 +273,8 @@ test_do_symbol_string
   "1/1"    _token_has_slash? true = assert
   "4:5"    _token_has_colon? true = assert
 
-  5 4 _ratio_to_edo_delta 4 = assert
-  6 5 _ratio_to_edo_delta 3 = assert
-  5 6 _ratio_to_edo_delta -3 = assert
-
-  "1/1" _test_token _parse_abs_ratio_token 0 = assert
-  "5/4" _test_token _parse_abs_ratio_token 4 = assert
-  "3/2" _test_token _parse_abs_ratio_token 7 = assert
-
-  "4:5" _test_token _parse_rel_ratio_token 4 = assert
-  "5:6" _test_token _parse_rel_ratio_token 3 = assert
-  "6:5" _test_token _parse_rel_ratio_token -3 = assert
+  "5/4" _test_token 0 12 false _parse_pitch assert 4 = assert
+  "6:5" _test_token 4 12 false _parse_pitch assert 1 = assert
 
   "1\\4" _test_token _process_duration_token
   _seq_duration @ 1.0 f= assert
@@ -260,6 +301,7 @@ test_seq_helpers
   "12" "edo" keyval_set
   "1/1 17:18 18:19 19:20" "seq1" keyval_set
   do_seq_string   0 = assert
+  _seq_duration @ 1.0 f= assert
   do_seq_string   1 = assert
   do_seq_string   2 = assert
   do_seq_string   3 = assert
@@ -274,6 +316,39 @@ test_seq_helpers
 ;
 
 test_do_seq_string
+
+: test_sequence_rhythm
+  depth { initial_depth }
+  "12" :EDO keyval_set
+  "0" :BEAT_PERIOD keyval_set
+  "string" :RHYTHM_TYPE keyval_set
+  "1 2" :rhythm_string keyval_set
+  "0.25 1" :gate_string keyval_set
+  "1\\8 1/1 4;5 5:6 ^C" :_seq_string keyval_set
+  # The three pitches wrap independently of the two durations.
+  do_seq_string 0 = assert
+  rhythm_generator 0.25 f= assert 1.0 f= assert
+  do_seq_string 7 = assert
+  rhythm_generator 1.0 f= assert 2.0 f= assert
+  do_seq_string 1 = assert
+  rhythm_generator 0.25 f= assert 1.0 f= assert
+  do_seq_string 0 = assert
+  rhythm_generator 1.0 f= assert 2.0 f= assert
+
+  # Switch mid-score, retaining the duration parsed in string mode.
+  "sequence" :RHYTHM_TYPE keyval_set
+  do_seq_string 7 = assert
+  rhythm_generator 0.25 f= assert 0.5 f= assert
+  "at1=75 3\\16 C G" :_seq_string keyval_set
+  do_seq_string 0 = assert
+  do_attack_string 75 = assert
+  rhythm_generator 1.0 f= assert 0.75 f= assert
+  do_seq_string 7 = assert
+  rhythm_generator 0.25 f= assert 0.75 f= assert
+  depth initial_depth = assert
+;
+
+test_sequence_rhythm
 
 make_digit_expansion_struct test_section_expansion
 
@@ -290,6 +365,9 @@ make_digit_expansion_struct test_section_expansion
   "custom" :SCALE_TYPE keyval_set
   "1/1 5/4 3/2" :GAMUT keyval_set
   "0.4 0.5" :gate_string keyval_set
+  "110 0 100 40 0" :attack_string keyval_set
+  "12" :EDO keyval_set
+  "at=85 gt=0.75 C at1=90 D" :_seq_string keyval_set
 
   10 250000000 _section_update_at
   test_section_expansion fraction_music drop
@@ -297,6 +375,7 @@ make_digit_expansion_struct test_section_expansion
   test_section_expansion _get_div 7 = assert
   scale_size @ @ 3 = assert
   _do_gate_string 0.4 f= assert
+  do_attack_string 110 = assert
 
   "8" :BASE keyval_set
   "6" :DIV keyval_set
@@ -304,6 +383,7 @@ make_digit_expansion_struct test_section_expansion
   "5" :TRANSPOSE keyval_set
   "1/1 4/3" :GAMUT keyval_set
   "0.8" :gate_string keyval_set
+  "77" :attack_string keyval_set
 
   10 999999999 _section_update_at
   get_base 10 = assert
@@ -311,6 +391,8 @@ make_digit_expansion_struct test_section_expansion
   get_mul 1 = assert
   get_transpose 0 = assert
   _do_gate_string 0.5 f= assert
+  do_attack_string 0 = assert
+  do_attack_string 100 = assert
 
   # Capture while a note is held. Its active controls survive until note-off.
   11 0 _section_capture_at
@@ -322,6 +404,15 @@ make_digit_expansion_struct test_section_expansion
   get_mul 2 = assert
   get_transpose 5 = assert
   _do_gate_string 0.8 f= assert
+  do_attack_string 77 = assert
+  do_seq_string 0 = assert
+  do_attack_string 85 = assert
+  _do_gate_string 0.75 f= assert
+  do_seq_string 2 = assert
+  do_attack_string 90 = assert
+  "at2" _resolve_score_key "at2" str= assert
+  "edo" _resolve_score_key "edo" str= assert
+  "custom" _resolve_score_key "custom" str= assert
   test_section_expansion fraction_music drop
   test_section_expansion _get_base 8 = assert
   test_section_expansion _get_div 6 = assert
@@ -422,8 +513,7 @@ test_section_gate_wait
       "0.25 0.75" :gain_string keyval_set
       "1/1 4/3" :GAMUT keyval_set
       "31" :EDO keyval_set
-      "G D" :symbol_string keyval_set
-      "5/4 3/2" :_seq_string keyval_set
+      "at=33 G 3/2" :_seq_string keyval_set
     else
       "0.7" :gate_string keyval_set
       "1 2 3" :rhythm_string keyval_set
@@ -431,8 +521,7 @@ test_section_gate_wait
       "0.5" :gain_string keyval_set
       "1/1 5/4 3/2" :GAMUT keyval_set
       "12" :EDO keyval_set
-      "Eb C" :symbol_string keyval_set
-      "1/1 5/4 3/2" :_seq_string keyval_set
+      "Eb 5/4 3/2" :_seq_string keyval_set
     endif
     i 0 _section_update_at
     rhythm_generator 2drop
@@ -440,7 +529,7 @@ test_section_gate_wait
     do_gain_string drop
     0 data_player drop
     0 data_player drop  # unchanged gamut takes the other mark/rewind path
-    do_symbol_string drop
+    do_seq_string drop
     do_seq_string drop
   again
   memused initial_memory f= assert

@@ -83,6 +83,19 @@ var setvalbuf
 
 var remainder 1 remainder !
 
+# Register short score keys alongside their startup-channel file names.
+tmake const _score_channel_keys
+
+: _channel_control_key  # ( prefix ) -- ( key )
+  { prefix }
+  _score_channel_keys prefix prefix make_channel_string t!
+;
+
+: _resolve_score_key  # ( key ) -- ( file_key )
+  { key }
+  _score_channel_keys key t@ dup 0 = if drop key endif
+;
+
 # some common symbols
 "\n"               const :NL
 # timing stuff
@@ -103,46 +116,45 @@ var remainder 1 remainder !
 "scale"            const :SCALE
 "scale_type"       const :SCALE_TYPE
 "gamut"            const :GAMUT
-"md" make_channel_string
+"md" _channel_control_key
                    const :MODE
-"tr" make_channel_string
+"tr" _channel_control_key
                    const :TRANSPOSE
 # rhythm stuff
 "rhythm_type"      const :RHYTHM_TYPE
-"eun" make_channel_string
+"eun" _channel_control_key
                    const :EUCLID_N
-"euk" make_channel_string
+"euk" _channel_control_key
                    const :EUCLID_K
-"eup" make_channel_string
+"eup" _channel_control_key
                    const :EUCLID_P
-"eul" make_channel_string
+"eul" _channel_control_key
                    const :EUCLID_L
-"eus" make_channel_string
+"eus" _channel_control_key
                    const :EUCLID_S
 ###########################################################################
 # common for things like "gen_digit_expansion" and "digit_sum" algorithms #
 ###########################################################################
-"base"  make_channel_string
+"base"  _channel_control_key
                    const :BASE
 # for `gen_digit_expansion` based algorithms:
-"div"   make_channel_string
+"div"   _channel_control_key
                    const :DIV
 # for `digit_sum` algorithm` as well as `gen_digit_expansion`:
-"mul"   make_channel_string
+"mul"   _channel_control_key
                    const :MUL
 # for chaos-based randomness:
-"chaos" make_channel_string
+"chaos" _channel_control_key
                    const :CHAOS
 # used for keeping a value within a certain range:
-"wr" make_channel_string
+"wr" _channel_control_key
                    const :WRAP
 # Channel-specific section patterns.
-"rh"  make_channel_string const :rhythm_string
-"gt"  make_channel_string const :gate_string
-"at"  make_channel_string const :attack_string
-"gn"  make_channel_string const :gain_string
-"sym" make_channel_string const :symbol_string
-"seq" make_channel_string const :_seq_string
+"rh"  _channel_control_key const :rhythm_string
+"gt"  _channel_control_key const :gate_string
+"at"  _channel_control_key const :attack_string
+"gn"  _channel_control_key const :gain_string
+"seq" _channel_control_key const :_seq_string
 
 # Section controls are registered once at import. Each owns two adjacent
 # strings so a new capture can replace the pending values during a held note.
@@ -259,7 +271,6 @@ tmake const _section_index
 :gate_string 2048 _section_control
 :attack_string 2048 _section_control
 :gain_string 2048 _section_control
-:symbol_string 8192 _section_control
 :_seq_string 8192 _section_control
 
 # Capture writes the other bank. Publication switches readers to it.

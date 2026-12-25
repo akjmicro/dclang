@@ -4,50 +4,29 @@ octave) to compare how close or off the EDO's nearest estimation to a
 perfect 5th (3/2 ratio) is.
 " print
 
-# load some primes
-5  0 !
-7  1 !
-11 2 !
-13 3 !
-17 4 !
-19 5 !
-23 6 !
-29 7 !
-31 8 !
-37 9 !
-41 10 !
-43 11 !
-47 12 !
-53 13 !
+3.0 2.0 f/ flog2 const FIFTH
+FIFTH 1200.0 f*  const FIFTH_CENTS
 
-# perfect 5th to compare, store in slot 14:
-3.0 2.0 f/ flog2 14 !
-
-: fifth 14 ;
-: degree 15 ;
-: fifth-cents 16 ;
-: diff 17 ;
+var edo_fifth
+var degree
+var fifth_cents
 
 "
 perfect 5th is: " print
-fifth @ 1200.0 f* 7 6 f.rj "cents" print cr cr
+FIFTH 1200.0 f* 7 6 f.rj "cents" print cr cr
 
 # print table header:
-"   edo | deg | cents for 3/2 |   error " print cr
-"---------------------------------------" print cr
+"-------------------------------------------" print cr
+"| edo | deg | cents for 3/2 |    error    |" print cr
+"-------------------------------------------" print cr
 
-# loop through data
-: main
-  13 times
-    i @ dup i>f 4 3 f.rj drop "\bedo" print           # edo
-    fifth @ i @ i>f f* fround dup degree ! i>f 3 3 f.rj
-        "\bdeg" print
-    degree @ i>f i @ i>f f/ 1200.0 f* dup fifth-cents ! 12 6 f.rj
-    fifth-cents @ fifth @ 1200.0 f* f- 12 6 f.rj cr
-  again
+: show_edo_data
+  65 1 1 for
+    i dup svpush 4 .rj " " print
+    FIFTH i i>f f* fround dup svpush 4 .rj " " print
+    svpop i>f svpop i>f f/ 1200.0 f* dup 15 6 f.rj
+    FIFTH_CENTS f- 13 6 f.rj cr
+  next
 ;
 
-# run program
-main
-# final carriage return:
-cr
+show_edo_data

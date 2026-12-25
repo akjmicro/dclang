@@ -15,13 +15,11 @@
   # note on #
   ###########
   do_seq_string dup svpush
-    :attack_string _section_keyval_get tonum_free
+    do_attack_string
     swap
       midi_channel @ 1 -
   edo_degree_to_midi
-  _seq_duration @
-    :gate_string _section_keyval_get tonum_free
-  get_on_gate
+  rhythm_generator get_on_gate
   ############
   # note off #
   ############

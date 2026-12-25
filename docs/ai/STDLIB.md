@@ -2,7 +2,7 @@
 
 > **Status:** Source inventory reconciled with repository commit `3b333a8`. Historical runtime observations remain partial and are not exhaustive semantic coverage.
 
-**Coverage:** 20 library modules, 334 definition occurrences, 333 distinct names.
+**Coverage:** 20 library modules, 387 definition occurrences, 387 distinct names.
 
 
 ## Additional interpreter observations (v0.5)
@@ -42,8 +42,8 @@ The accompanying `stdlib_additional_results.json` contains 16 additional indepen
 | `logging.dc` | 3 | `string.dc` |
 | `math.dc` | 31 | — |
 | `midi.dc` | 27 | `string.dc` |
-| `music.dc` | 69 | `math.dc`, `midi.dc`, `osc.dc`, `linked_list.dc`, `music_keyval.dc` |
-| `music_keyval.dc` | 40 | `string.dc`, `clock_sleep.dc` |
+| `music.dc` | 74 | `math.dc`, `midi.dc`, `osc.dc`, `linked_list.dc`, `music_keyval.dc` |
+| `music_keyval.dc` | 42 | `string.dc`, `clock_sleep.dc` |
 | `osc.dc` | 27 | — |
 | `permutations.dc` | 20 | `math.dc` |
 | `redis.dc` | 10 | `string.dc` |
@@ -313,75 +313,80 @@ The accompanying `stdlib_additional_results.json` contains 16 additional indepen
 
 | Word | Source line | Locals | Stack effect / status |
 |---|---:|---|---|
-| `set_bend_depth` | 18 | — | **Unverified** |
-| `O-` | 30 | — | **Unverified** |
-| `O+` | 32 | — | **Unverified** |
-| `_reset_gamut_idx` | 231 | — | **Unverified** |
-| `_update_gamut_idx` | 233 | — | **Unverified** |
-| `_toggle_gamuts` | 234 | — | **Unverified** |
-| `_protect_value` | 246 | — | **Unverified** |
-| `frac_to_oct_gamut` | 248 | `frac_str` | **Unverified** |
-| `_process_fraction_list` | 267 | — | **Unverified** |
-| `process_fraction_list` | 277 | `frac_str_list` | **Unverified** |
-| `process_custom_scale` | 291 | — | **Unverified** |
-| `set_scale` | 317 | — | **Unverified** |
-| `show_scale` | 352 | — | **Unverified** |
-| `edo_degree_to_midi` | 366 | — | **Unverified** |
-| `edo_degree_to_hz` | 406 | `degree` | **Unverified** |
-| `make_euc_space` | 419 | — | **Unverified** |
-| `_get_euc_n` | 424 | — | **Unverified** |
-| `_get_euc_k` | 426 | — | **Unverified** |
-| `_get_euc_usr_p` | 427 | — | **Unverified** |
-| `_get_euc_l` | 428 | — | **Unverified** |
-| `_get_euc_s` | 429 | — | **Unverified** |
-| `_get_euc_q` | 430 | — | **Unverified** |
-| `_get_euc_r` | 431 | — | **Unverified** |
-| `_get_euc_p` | 432 | — | **Unverified** |
-| `_set_euc_n` | 433 | — | **Unverified** |
-| `_set_euc_k` | 435 | — | **Unverified** |
-| `_set_euc_usr_p` | 436 | — | **Unverified** |
-| `_set_euc_l` | 437 | — | **Unverified** |
-| `_set_euc_s` | 438 | — | **Unverified** |
-| `_set_euc_q` | 439 | — | **Unverified** |
-| `_set_euc_r` | 440 | — | **Unverified** |
-| `_set_euc_p` | 441 | — | **Unverified** |
-| `euc_init` | 442 | — | **Unverified** |
-| `_euc_conf_check_init` | 455 | — | **Unverified** |
-| `_euc` | 467 | — | **Unverified** |
-| `euclidean_rhythm` | 495 | — | **Unverified** |
-| `_string_to_lgen` | 510 | `str_to_check`, `cur_str`, `lgen_struct`, `method` | **Unverified** |
-| `_token_has_backslash?` | 560 | — | **Unverified** |
-| `_process_rhythm` | 562 | `tok` | **Unverified** |
-| `_do_rhythm_string` | 578 | — | **Unverified** |
-| `_do_gate_string` | 587 | — | **Unverified** |
-| `rhythm_generator` | 597 | — | **Unverified** |
-| `data_player` | 618 | — | **Unverified** |
-| `fraction_music` | 651 | `expansion_struct` | **Unverified** |
-| `digit_sum_music` | 662 | — | **Unverified** |
-| `primes_music` | 683 | — | **Unverified** |
-| `do_attack_string` | 705 | — | **Unverified** |
-| `do_gain_string` | 719 | — | **Unverified** |
-| `_get_edo_3_2` | 763 | `local_edo` | **Unverified** |
-| `_update_note_symbol_tree` | 767 | `local_edo` | **Unverified** |
-| `symbol_to_edo_int` | 795 | `pitch_token` | **Unverified** |
-| `_reset_sym_str_ptr` | 820 | — | **Unverified** |
-| `_process_next_symbol` | 824 | — | **Unverified** |
-| `do_symbol_string` | 854 | — | **Unverified** |
-| `_reset_seq_str_ptr` | 906 | — | **Unverified** |
-| `_ratio_to_edo_delta` | 910 | `num`, `den` | **Unverified** |
-| `_process_keyval_token` | 920 | `tok` | **Unverified** |
-| `_process_duration_token` | 926 | `tok` | **Unverified** |
-| `_parse_abs_ratio_token` | 934 | `tok` | **Unverified** |
-| `_parse_rel_ratio_token` | 940 | `tok` | **Unverified** |
-| `_parse_rel_ratio_token_silent` | 949 | `tok` | **Unverified** |
-| `_token_has_equals?` | 956 | — | **Unverified** |
-| `_token_has_semicolon?` | 958 | — | **Unverified** |
-| `_token_has_colon?` | 959 | — | **Unverified** |
-| `_token_has_slash?` | 960 | — | **Unverified** |
-| `_token_has_letter?` | 961 | — | **Unverified** |
-| `_copy_next_token` | 962 | — | **Unverified** |
-| `_process_next_event` | 998 | — | **Unverified** |
-| `do_seq_string` | 1076 | — | **Unverified** |
+| `set_bend_depth` | 21 | — | **Unverified** |
+| `O-` | 33 | — | **Unverified** |
+| `O+` | 34 | — | **Unverified** |
+| `_get_edo_3_2` | 248 | `local_edo` | **Unverified** |
+| `_update_note_symbol_tree` | 252 | `local_edo` | **Unverified** |
+| `_symbol_in_edo` | 280 | `pitch_token`, `tuning` | **Unverified** |
+| `symbol_to_edo_int` | 297 | — | **Unverified** |
+| `_protect_value` | 299 | — | **Unverified** |
+| `_token_has_backslash?` | 310 | — | **Unverified** |
+| `_token_has_equals?` | 312 | — | **Unverified** |
+| `_token_has_semicolon?` | 313 | — | **Unverified** |
+| `_token_has_colon?` | 314 | — | **Unverified** |
+| `_token_has_slash?` | 315 | — | **Unverified** |
+| `_symbolic_pitch?` | 316 | — | **Unverified** |
+| `_ratio_octaves` | 318 | — | `( token relative ) -- ( octaves )` (source-reviewed) |
+| `_parse_pitch` | 329 | `tok`, `previous`, `tuning`, `in_octaves`, `silent`, `relative` | `( token previous tuning in_octaves ) -- ( pitch emit )` (source-reviewed) |
+| `_reset_gamut_idx` | 362 | — | **Unverified** |
+| `_update_gamut_idx` | 363 | — | **Unverified** |
+| `_toggle_gamuts` | 365 | — | **Unverified** |
+| `_store_gamut_pitch` | 377 | — | `( octaves ) -- ()` (source-reviewed) |
+| `_gamut_token` | 383 | `tok`, `tuning` | `( token tuning ) -- ()` (source-reviewed) |
+| `frac_to_oct_gamut` | 391 | — | **Unverified** |
+| `_read_gamut_tokens` | 393 | `tok`, `tuning` | `( token tuning ) -- ()` (source-reviewed) |
+| `_load_gamut` | 400 | `text`, `tuning` | `( text tuning ) -- ()` (source-reviewed) |
+| `process_fraction_list` | 409 | — | **Unverified** |
+| `process_custom_scale` | 411 | — | **Unverified** |
+| `set_scale` | 426 | — | **Unverified** |
+| `show_scale` | 461 | — | **Unverified** |
+| `edo_degree_to_midi` | 475 | — | **Unverified** |
+| `edo_degree_to_hz` | 515 | `degree` | **Unverified** |
+| `make_euc_space` | 533 | — | **Unverified** |
+| `_get_euc_n` | 539 | — | **Unverified** |
+| `_get_euc_k` | 540 | — | **Unverified** |
+| `_get_euc_usr_p` | 541 | — | **Unverified** |
+| `_get_euc_l` | 542 | — | **Unverified** |
+| `_get_euc_s` | 543 | — | **Unverified** |
+| `_get_euc_q` | 544 | — | **Unverified** |
+| `_get_euc_r` | 545 | — | **Unverified** |
+| `_get_euc_p` | 546 | — | **Unverified** |
+| `_set_euc_n` | 548 | — | **Unverified** |
+| `_set_euc_k` | 549 | — | **Unverified** |
+| `_set_euc_usr_p` | 550 | — | **Unverified** |
+| `_set_euc_l` | 551 | — | **Unverified** |
+| `_set_euc_s` | 552 | — | **Unverified** |
+| `_set_euc_q` | 553 | — | **Unverified** |
+| `_set_euc_r` | 554 | — | **Unverified** |
+| `_set_euc_p` | 555 | — | **Unverified** |
+| `euc_init` | 557 | — | **Unverified** |
+| `_euc_conf_check_init` | 570 | — | **Unverified** |
+| `_euc` | 582 | — | **Unverified** |
+| `euclidean_rhythm` | 610 | — | **Unverified** |
+| `_pattern_token_to_float` | 617 | `tok` | **Unverified** |
+| `_process_rhythm` | 622 | `tok` | **Unverified** |
+| `_music_pattern_value` | 647 | `pattern`, `token` | **Unverified** |
+| `_parse_music_pattern` | 653 | `pattern`, `token` | **Unverified** |
+| `_reload_music_pattern` | 662 | `value`, `current`, `pattern` | **Unverified** |
+| `_next_music_pattern` | 673 | `pattern` | **Unverified** |
+| `_string_to_pattern` | 679 | `key`, `current`, `pattern` | **Unverified** |
+| `_do_rhythm_string` | 703 | — | **Unverified** |
+| `_do_gate_string` | 711 | — | **Unverified** |
+| `rhythm_generator` | 720 | — | **Unverified** |
+| `_data_player` | 747 | — | **Unverified** |
+| `data_player` | 780 | — | **Unverified** |
+| `fraction_music` | 784 | `expansion_struct` | **Unverified** |
+| `digit_sum_music` | 796 | — | **Unverified** |
+| `primes_music` | 817 | — | **Unverified** |
+| `do_attack_string` | 835 | — | **Unverified** |
+| `do_gain_string` | 847 | — | **Unverified** |
+| `_reset_seq_str_ptr` | 879 | — | **Unverified** |
+| `_process_keyval_token` | 883 | `tok` | **Unverified** |
+| `_process_duration_token` | 889 | `tok` | **Unverified** |
+| `_copy_next_token` | 897 | — | **Unverified** |
+| `_process_next_event` | 933 | — | **Unverified** |
+| `do_seq_string` | 962 | — | **Unverified** |
 
 ### music_keyval.dc
 
@@ -396,6 +401,8 @@ The accompanying `stdlib_additional_results.json` contains 16 additional indepen
 | `_numeric_string_is_float` | 58 | — | **Unverified** |
 | `tonum_float_free` | 66 | — | **Unverified** |
 | `tonum_int_free` | 72 | — | **Unverified** |
+| `_channel_control_key` | 89 | `prefix` | `( prefix ) -- ( key )` (source-reviewed) |
+| `_resolve_score_key` | 94 | `key` | `( key ) -- ( file_key )` (source-reviewed) |
 | `_get_duration` | 139 | — | **Unverified** |
 | `synchronized_start` | 149 | `period`, `mod_period`, `seconds`, `nanoseconds` | `( -- )` (runtime-verified) |
 | `get_x_tempo` | 162 | `which_str` | **Unverified** |

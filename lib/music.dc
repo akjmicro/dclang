@@ -215,19 +215,146 @@ var cur_scl_str  "" cur_scl_str !
 "equable"    const :equable
 "custom"     const :custom
 
-#########################################################
-# Stuff to handle custom rational/JI-based scale gamuts #
-#########################################################
-" "   const :BLANK
-"/"   const :SLASH
-"1/1" const 1_1
-var __blank_tok_hold__
-var __slash_tok_hold__
+# Convert an uppercase note letter, accidentals and optional octave digit
+# to an EDO degree. Octave 4 contains middle C. The modifiers ^ and v
+# raise and lower the pitch by one EDO step.
+
+var note_symbol_tree
+tmake note_symbol_tree !
+
+# constants for note symbols
+"C" const :c
+"D" const :d
+"E" const :e
+"F" const :f
+"G" const :g
+"A" const :a
+"B" const :b
+"#" const :sharp
+"b" const :flat
+"x" const :double_sharp
+"^" const :edo_1_up
+"v" const :edo_1_down
+"0" const :oct_0
+"1" const :oct_1
+"2" const :oct_2
+"3" const :oct_3
+"4" const :oct_4
+"5" const :oct_5
+"6" const :oct_6
+"7" const :oct_7
+"8" const :oct_8
+
+: _get_edo_3_2 { local_edo }
+  3 i>f 2 i>f f/ flog2 local_edo i>f f* fround
+;
+
+: _update_note_symbol_tree { local_edo }
+  note_symbol_tree @ :f        local_edo _get_edo_3_2 -1 * local_edo absmod t! drop
+  note_symbol_tree @ :c                                                   0 t! drop
+  note_symbol_tree @ :g        local_edo _get_edo_3_2  1 * local_edo absmod t! drop
+  note_symbol_tree @ :d        local_edo _get_edo_3_2  2 * local_edo absmod t! drop
+  note_symbol_tree @ :a        local_edo _get_edo_3_2  3 * local_edo absmod t! drop
+  note_symbol_tree @ :e        local_edo _get_edo_3_2  4 * local_edo absmod t! drop
+  note_symbol_tree @ :b        local_edo _get_edo_3_2  5 * local_edo absmod t! drop
+  note_symbol_tree @ :sharp    local_edo _get_edo_3_2  7 * local_edo absmod t! drop
+  note_symbol_tree @ :flat     local_edo _get_edo_3_2  7 * local_edo absmod
+                                                                       -1 * t! drop
+  note_symbol_tree @ :double_sharp         note_symbol_tree @ :sharp t@ 2 * t! drop
+  note_symbol_tree @ :edo_1_up                                            1 t! drop
+  note_symbol_tree @ :edo_1_down                                         -1 t! drop
+  note_symbol_tree @ :oct_0                                  local_edo -4 * t! drop
+  note_symbol_tree @ :oct_1                                  local_edo -3 * t! drop
+  note_symbol_tree @ :oct_2                                  local_edo -2 * t! drop
+  note_symbol_tree @ :oct_3                                  local_edo -1 * t! drop
+  note_symbol_tree @ :oct_4                                  local_edo  0 * t! drop
+  note_symbol_tree @ :oct_5                                  local_edo  1 * t! drop
+  note_symbol_tree @ :oct_6                                  local_edo  2 * t! drop
+  note_symbol_tree @ :oct_7                                  local_edo  3 * t! drop
+  note_symbol_tree @ :oct_8                                  local_edo  4 * t! drop
+;
+
+var _cur_edo  get_edo _cur_edo !
+_cur_edo @ _update_note_symbol_tree
+
+: _symbol_in_edo { pitch_token tuning }
+  tuning dup _cur_edo @ <>
+  if
+    dup _update_note_symbol_tree
+        _cur_edo !
+  else
+    drop
+  endif
+  0
+  pitch_token strlen times
+    note_symbol_tree @
+      pitch_token i i 1 + strslice
+    t@
+    +
+  again
+;
+
+: symbol_to_edo_int get_edo _symbol_in_edo ;
+
+: _protect_value  dup 0 = if drop 1 endif ;
+"/" const :SLASH
+"="       const :EQUALS
+":"       const :COLON
+";"       const :SEMICOLON
+":;"      const :ratio_separators
+"ABCDEFG#bx^v" const :pitch_initials
+
+var _slash_hold
+"\\" const :BACKSLASH
+
+: _token_has_backslash? :BACKSLASH strfind 0 <> ;
+
+: _token_has_equals?    :EQUALS    strfind 0 <> ;
+: _token_has_semicolon? :SEMICOLON strfind 0 <> ;
+: _token_has_colon?     :COLON     strfind 0 <> ;
+: _token_has_slash?     :SLASH     strfind 0 <> ;
+: _symbolic_pitch?      :pitch_initials strspn  1 >= ;
+
+: _ratio_octaves  # ( token relative ) -- ( octaves )
+  dup if :ratio_separators else :SLASH endif
+  { tok relative separators }
+  tok separators _slash_hold strtok tonum _protect_value i>f
+  null separators _slash_hold strtok tonum _protect_value i>f
+  relative if swap endif
+  f/ flog2
+;
+
+# The caller owns the accumulator and supplies a writable token.
+# Scores round each ratio step to EDO, while gamuts retain JI intervals.
+: _parse_pitch  # ( token previous tuning in_octaves ) -- ( pitch emit )
+  0 0 { tok previous tuning in_octaves silent relative }
+  tok _token_has_semicolon? silent!
+  silent tok _token_has_colon? or relative!
+  relative tok _token_has_slash? or if
+    tok relative _ratio_octaves
+    in_octaves if
+      relative if previous f+ endif
+    else
+      tuning i>f f* fround
+      relative if previous + endif
+    endif
+    silent not return
+  endif
+  tok _symbolic_pitch? if tok tuning _symbol_in_edo else tok tonum endif
+  in_octaves if i>f tuning i>f f/ endif
+  true
+;
+
+# Custom gamuts store octave offsets, including any explicit octave endpoint.
+var _gamut_hold
+var _gamut_octaves
+var _cached_gamut_edo
 var gamut_idx
 # custom scale slots
 var current_gamut_str           1024 mkbuf current_gamut_str !
-var custom_gamut_0 128 allot
-var custom_gamut_1 128 allot
+128 const GAMUT_CAPACITY
+var custom_gamut_0 GAMUT_CAPACITY allot
+var custom_gamut_1 GAMUT_CAPACITY allot
 var custom_size                 8 custom_size !
 var active_custom_gamut         custom_gamut_1 active_custom_gamut !
 var loading_custom_gamut        custom_gamut_0 loading_custom_gamut !
@@ -247,58 +374,47 @@ var loading_custom_gamut        custom_gamut_0 loading_custom_gamut !
   endif
 ;
 
-: _protect_value  dup 0 = if drop 1 endif ;
-
-: frac_to_oct_gamut  { frac_str }
-    frac_str :SLASH strfind 0 =
-    if
-      1.0
-    else
-      frac_str :SLASH __slash_tok_hold__ strtok  tonum
-      _protect_value i>f
-        null   :SLASH __slash_tok_hold__ strtok  tonum
-        _protect_value i>f
-      f/
-    endif
-    flog2
-      loading_custom_gamut @
-        gamut_idx @
-      +
-  !
+: _store_gamut_pitch  # ( octaves ) -- ()
+  gamut_idx @ GAMUT_CAPACITY >= if drop return endif
+  loading_custom_gamut @ gamut_idx @ + !
   _update_gamut_idx
 ;
 
-: _process_fraction_list
-  null :BLANK __blank_tok_hold__ strtok
-  dup 0 = if
-    drop
-  else
-    frac_to_oct_gamut
-    _process_fraction_list
-  endif
+: _gamut_token  # ( token tuning ) -- ()
+  { tok tuning }
+  tok _token_has_equals? tok _token_has_backslash? or if return endif
+  tok _gamut_octaves @ tuning true _parse_pitch
+  swap _gamut_octaves !
+  if _gamut_octaves @ _store_gamut_pitch endif
 ;
 
-: process_fraction_list { frac_str_list }
-  _reset_gamut_idx
-    frac_str_list :BLANK __blank_tok_hold__ strtok
-    dup 0 =
-    if
-      drop
-      1_1
-      frac_to_oct_gamut
-    else
-      frac_to_oct_gamut
-      _process_fraction_list
-    endif
+: frac_to_oct_gamut get_edo _gamut_token ;
+
+: _read_gamut_tokens  # ( token tuning ) -- ()
+  { tok tuning }
+  tok null = gamut_idx @ GAMUT_CAPACITY >= or if return endif
+  tok tuning _gamut_token
+  null :list_token_delimiters _gamut_hold strtok tuning _read_gamut_tokens
 ;
+
+: _load_gamut  # ( text tuning ) -- ()
+  { text tuning }
+  _reset_gamut_idx
+  0.0 _gamut_octaves !
+  text :list_token_delimiters _gamut_hold strtok
+  tuning _read_gamut_tokens
+  gamut_idx @ 0 = if 0.0 _store_gamut_pitch endif
+;
+
+: process_fraction_list get_edo _load_gamut ;
 
 : process_custom_scale
   mark
-  get_gamut dup current_gamut_str @ str= if
-    drop
-  else
-    current_gamut_str @ over dup strlen 1 + mempcpy drop
-    process_fraction_list
+  get_gamut get_edo { text tuning }
+  text current_gamut_str @ str= not tuning _cached_gamut_edo @ <> or if
+    current_gamut_str @ text text strlen 1 + mempcpy drop
+    tuning _cached_gamut_edo !
+    text tuning _load_gamut
     _toggle_gamuts
     gamut_idx @ custom_size !
   endif
@@ -498,10 +614,6 @@ make_euc_space my_euc
 ##################################
 
 var __fraction_tok_holder__
-"\\" const :BACKSLASH
-
-: _token_has_backslash? :BACKSLASH strfind 0 <> ;
-
 : _pattern_token_to_float { tok }
   tok _numeric_string_is_float
   if tok tonum else tok tonum i>f endif
@@ -580,6 +692,9 @@ var _gain_pattern MUSIC_PATTERN_CELLS allot
 
 "euclidean"                const :euclidean
 "string"                   const :string
+"sequence"                 const :sequence
+# Updated by the score even while another rhythm source is selected.
+var _seq_duration  1.0 _seq_duration !
 # Deal with rhythm string setup
 var _cur_rhythm_str MUSIC_PATTERN_BYTES mkbuf _cur_rhythm_str !
 # Deal with gate string setup
@@ -602,17 +717,22 @@ var _cur_gate_str   MUSIC_PATTERN_BYTES mkbuf   _cur_gate_str !
   dup 1.0 f> if drop 1.0 endif
 ;
 
-: rhythm_generator
+: rhythm_generator  # () -- ( length gate )
   _section_generator_start
-  get_rhythm_type
-  dup :euclidean str= if
-    drop my_euc _euc i>f
+  get_rhythm_type { kind }
+  kind :sequence str= if
+    _seq_duration @
   else
-    dup :string str= if
-      drop _do_rhythm_string
-  else
-    1.0
-  endif endif
+    kind :string str= if
+      _do_rhythm_string
+    else
+      kind :euclidean str= if
+        my_euc _euc i>f
+      else
+        1.0
+      endif
+    endif
+  endif
   _do_gate_string
 ;
 
@@ -732,151 +852,6 @@ var _cur_gain_str MUSIC_PATTERN_BYTES mkbuf _cur_gain_str !
   _string_to_pattern
 ;
 
-#########################################################################
-# Takes a note-as-letter preceded by accidentals and followed by any    #
-# number of octave apostrophes or commas (e.g. _a,, for a-flat 2 octs   #
-# below middle a-flat, or ^g' got g-sharp an octave above middle        #
-# g-sharp) and returns the pitch as an integer EDO index, the math      #
-# having been adjusted to consider the current EDO-context via          #
-# `get_edo`. `pitch_token` is assumed to be previously gathered from a  #
-# string of such pitches, and represents a single pitch to calculate.   #
-#########################################################################
-
-var note_symbol_tree
-tmake note_symbol_tree !
-
-# constants for note symbols
-"C" const :c
-"D" const :d
-"E" const :e
-"F" const :f
-"G" const :g
-"A" const :a
-"B" const :b
-"#" const :sharp
-"b" const :flat
-"x" const :double_sharp
-"^" const :edo_1_up
-"v" const :edo_1_down
-"0" const :oct_0
-"1" const :oct_1
-"2" const :oct_2
-"3" const :oct_3
-"4" const :oct_4
-"5" const :oct_5
-"6" const :oct_6
-"7" const :oct_7
-"8" const :oct_8
-
-: _get_edo_3_2 { local_edo }
-  3 i>f 2 i>f f/ flog2 local_edo i>f f* fround
-;
-
-: _update_note_symbol_tree { local_edo }
-  note_symbol_tree @ :f        local_edo _get_edo_3_2 -1 * local_edo absmod t! drop
-  note_symbol_tree @ :c                                                   0 t! drop
-  note_symbol_tree @ :g        local_edo _get_edo_3_2  1 * local_edo absmod t! drop
-  note_symbol_tree @ :d        local_edo _get_edo_3_2  2 * local_edo absmod t! drop
-  note_symbol_tree @ :a        local_edo _get_edo_3_2  3 * local_edo absmod t! drop
-  note_symbol_tree @ :e        local_edo _get_edo_3_2  4 * local_edo absmod t! drop
-  note_symbol_tree @ :b        local_edo _get_edo_3_2  5 * local_edo absmod t! drop
-  note_symbol_tree @ :sharp    local_edo _get_edo_3_2  7 * local_edo absmod t! drop
-  note_symbol_tree @ :flat     local_edo _get_edo_3_2  7 * local_edo absmod
-                                                                       -1 * t! drop
-  note_symbol_tree @ :double_sharp         note_symbol_tree @ :sharp t@ 2 * t! drop
-  note_symbol_tree @ :edo_1_up                                            1 t! drop
-  note_symbol_tree @ :edo_1_down                                         -1 t! drop
-  note_symbol_tree @ :oct_0                                  local_edo -4 * t! drop
-  note_symbol_tree @ :oct_1                                  local_edo -3 * t! drop
-  note_symbol_tree @ :oct_2                                  local_edo -2 * t! drop
-  note_symbol_tree @ :oct_3                                  local_edo -1 * t! drop
-  note_symbol_tree @ :oct_4                                  local_edo  0 * t! drop
-  note_symbol_tree @ :oct_5                                  local_edo  1 * t! drop
-  note_symbol_tree @ :oct_6                                  local_edo  2 * t! drop
-  note_symbol_tree @ :oct_7                                  local_edo  3 * t! drop
-  note_symbol_tree @ :oct_8                                  local_edo  4 * t! drop
-;
-
-var _cur_edo  get_edo _cur_edo !
-_cur_edo @ _update_note_symbol_tree
-
-: symbol_to_edo_int { pitch_token }
-  get_edo dup _cur_edo @ <>
-  if
-    dup _update_note_symbol_tree
-        _cur_edo !
-  else
-    drop
-  endif
-  0
-  pitch_token strlen times
-    note_symbol_tree @
-      pitch_token i i 1 + strslice
-    t@
-    +
-  again
-;
-
-#############################################################
-# Iterate through a symbol string and calculate EDO pitches #
-#############################################################
-var _cur_sym_str   8192 mkbuf _cur_sym_str !
-var _cur_sym_str_ptr
-var _sym_token_buf  16 mkbuf _sym_token_buf !
-
-: _reset_sym_str_ptr
-  _cur_sym_str @  _cur_sym_str_ptr !
-;
-
-: _process_next_symbol
-  # if there's no str length left, reset it
-  _cur_sym_str_ptr @ strlen 0 =
-  if
-    _reset_sym_str_ptr
-  endif
-  # advance whitespace
-  _cur_sym_str_ptr @
-    dup :BLANK strspn
-  + _cur_sym_str_ptr !
-  # blank the token buf first
-    _sym_token_buf @ 0 16 memset
-  # get next symbol
-      _cur_sym_str_ptr @
-        dup
-          :BLANK
-        strcspn
-            2dup
-        svpush svpush
-    1 + mempcpy
-  drop
-  # update sym ptr position:
-    svpop
-      svpop
-    +
-  _cur_sym_str_ptr !
-  # get result:
-  _sym_token_buf @ symbol_to_edo_int
-;
-
-: do_symbol_string
-  _section_generator_start
-  :symbol_string _section_keyval_get     # (symstr)
-    dup                         # (symstr symstr)
-      _cur_sym_str @            # (symstr symstr cur)
-    str= not                    # (symstr bool?)
-    if                          #
-        _cur_sym_str @ 0 8192 memset
-          swap                  # (cur symstr)
-            dup strlen 1 +      # (cur symstr len+1)
-        mempcpy                 # (endptr)
-      drop                      # ()
-      _reset_sym_str_ptr        # ()
-    else
-      drop                      # ()
-    endif
-  _process_next_symbol
-;
-
 ########################################################################
 # Mono-voice tokenizer sequencer                                       #
 #                                                                      #
@@ -893,20 +868,11 @@ var _sym_token_buf  16 mkbuf _sym_token_buf !
 #   C Eb G    existing symbolic pitch tokens                           #
 ########################################################################
 
-"="       const :EQUALS
-":"       const :COLON
-";"       const :SEMICOLON
-"ABCDEFG" const :LETTERS
-
 var _seq_degree    0 _seq_degree !
-var _seq_duration  1 _seq_duration !
 
 var _cur_seq_str   8192 mkbuf _cur_seq_str !
 var _cur_seq_str_ptr
 var _seq_token_buf 128 mkbuf _seq_token_buf !
-var _slash_hold
-var _colon_hold
-var _semicolon_hold
 var _bslash_hold
 var _eq_hold
 
@@ -914,20 +880,10 @@ var _eq_hold
   _cur_seq_str @  _cur_seq_str_ptr !
 ;
 
-: _ratio_to_edo_delta { num den }
-  num _protect_value i>f
-    den _protect_value i>f
-  f/
-  flog2
-    get_edo i>f
-  f*
-  fround
-;
-
 : _process_keyval_token { tok }
   tok :EQUALS _eq_hold strtok
     null :EQUALS _eq_hold strtok
-  swap _set_score_keyval
+  swap _resolve_score_key _set_score_keyval
 ;
 
 : _process_duration_token { tok }
@@ -938,34 +894,6 @@ var _eq_hold
   _seq_duration !
 ;
 
-: _parse_abs_ratio_token { tok }
-  tok :SLASH _slash_hold strtok tonum
-    null :SLASH _slash_hold strtok tonum
-  _ratio_to_edo_delta
-;
-
-: _parse_rel_ratio_token { tok }
-  tok :COLON _colon_hold strtok tonum
-    null :COLON _colon_hold strtok tonum
-  # Stack is now (left right).  The transition left:right means
-  # move by right/left, so swap before ratio-to-delta.
-  swap
-  _ratio_to_edo_delta
-;
-
-: _parse_rel_ratio_token_silent { tok }
-  tok :SEMICOLON _semicolon_hold strtok tonum
-    null :SEMICOLON _semicolon_hold strtok tonum
-  swap
-  _ratio_to_edo_delta
-;
-
-: _token_has_equals?    :EQUALS    strfind 0 <> ;
-: _token_has_semicolon? :SEMICOLON strfind 0 <> ;
-: _token_has_colon?     :COLON     strfind 0 <> ;
-: _token_has_slash?     :SLASH     strfind 0 <> ;
-: _token_has_letter?    :LETTERS   strspn  1 >= ;
-
 : _copy_next_token
   # if there's no str length left, reset it
   _cur_seq_str_ptr @ strlen 0 =
@@ -974,14 +902,14 @@ var _eq_hold
   endif
   # advance whitespace
   _cur_seq_str_ptr @
-    dup :BLANK strspn
+    dup :list_token_delimiters strspn
   + _cur_seq_str_ptr !
   # if whitespace put us at the end, reset and advance again
   _cur_seq_str_ptr @ strlen 0 =
   if
     _reset_seq_str_ptr
     _cur_seq_str_ptr @
-      dup :BLANK strspn
+      dup :list_token_delimiters strspn
     + _cur_seq_str_ptr !
   endif
   # blank the token buf first
@@ -989,11 +917,11 @@ var _eq_hold
   # get next token
       _cur_seq_str_ptr @
         dup
-          :BLANK
+          :list_token_delimiters
         strcspn
             2dup
         svpush svpush
-    1 + mempcpy
+    127 min mempcpy
   drop
   # update seq ptr position:
     svpop
@@ -1026,58 +954,9 @@ var _eq_hold
   else
     drop
   endif
-  #################################
-  # relative ratio token (silent) #
-  #################################
-  _seq_token_buf @ dup _token_has_semicolon?
-  if
-    _parse_rel_ratio_token_silent
-    _seq_degree @ +
-    _process_next_event
-    return
-  else
-    drop
-  endif
-  #################################
-  # relative ratio token (active) #
-  #################################
-  _seq_token_buf @ dup _token_has_colon?
-  if
-    _parse_rel_ratio_token
-    _seq_degree @ +
-    dup _seq_degree !
-    return
-  else
-    drop
-  endif
-  #################################
-  # absolute fraction/ratio token #
-  #################################
-  _seq_token_buf @ dup _token_has_slash?
-  if
-    _parse_abs_ratio_token
-    dup _seq_degree !
-    return
-  else
-    drop
-  endif
-  #####################################
-  # symbolic letter/accidentals pitch #
-  #####################################
-  _seq_token_buf @ dup _token_has_letter?
-  if
-    symbol_to_edo_int
-    dup _seq_degree !
-    return
-  else
-    drop
-  endif
-  ########################################
-  # At this point the only other option  #
-  # is to interpret as a raw EDO integer #
-  ########################################
-  _seq_token_buf @ tonum
-    dup _seq_degree !
+  _seq_token_buf @ _seq_degree @ get_edo false _parse_pitch
+  swap _seq_degree !
+  if _seq_degree @ else _process_next_event endif
 ;
 
 : do_seq_string
@@ -1094,7 +973,7 @@ var _eq_hold
       drop                           # ()
       _reset_seq_str_ptr             # ()
       0 _seq_degree !                # reset relative accumulator on new seq
-      1 _seq_duration !              # default quarter note duration
+      1.0 _seq_duration !            # default quarter note duration
     else
       drop                           # ()
     endif

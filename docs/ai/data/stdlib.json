@@ -1896,7 +1896,7 @@
       "words": [
         {
           "name": "set_bend_depth",
-          "line": 18,
+          "line": 21,
           "visibility": "public_or_unspecified",
           "locals": [],
           "stack_effect": null,
@@ -1905,7 +1905,7 @@
         },
         {
           "name": "O-",
-          "line": 30,
+          "line": 33,
           "visibility": "public_or_unspecified",
           "locals": [],
           "stack_effect": null,
@@ -1914,427 +1914,7 @@
         },
         {
           "name": "O+",
-          "line": 32,
-          "visibility": "public_or_unspecified",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_reset_gamut_idx",
-          "line": 231,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_update_gamut_idx",
-          "line": 233,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_toggle_gamuts",
-          "line": 234,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_protect_value",
-          "line": 246,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "frac_to_oct_gamut",
-          "line": 248,
-          "visibility": "public_or_unspecified",
-          "locals": [
-            "frac_str"
-          ],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_process_fraction_list",
-          "line": 267,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "process_fraction_list",
-          "line": 277,
-          "visibility": "public_or_unspecified",
-          "locals": [
-            "frac_str_list"
-          ],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "process_custom_scale",
-          "line": 291,
-          "visibility": "public_or_unspecified",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "set_scale",
-          "line": 317,
-          "visibility": "public_or_unspecified",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "show_scale",
-          "line": 352,
-          "visibility": "public_or_unspecified",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "edo_degree_to_midi",
-          "line": 366,
-          "visibility": "public_or_unspecified",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "edo_degree_to_hz",
-          "line": 406,
-          "visibility": "public_or_unspecified",
-          "locals": [
-            "degree"
-          ],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "make_euc_space",
-          "line": 419,
-          "visibility": "public_or_unspecified",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_get_euc_n",
-          "line": 424,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_get_euc_k",
-          "line": 426,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_get_euc_usr_p",
-          "line": 427,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_get_euc_l",
-          "line": 428,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_get_euc_s",
-          "line": 429,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_get_euc_q",
-          "line": 430,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_get_euc_r",
-          "line": 431,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_get_euc_p",
-          "line": 432,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_set_euc_n",
-          "line": 433,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_set_euc_k",
-          "line": 435,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_set_euc_usr_p",
-          "line": 436,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_set_euc_l",
-          "line": 437,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_set_euc_s",
-          "line": 438,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_set_euc_q",
-          "line": 439,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_set_euc_r",
-          "line": 440,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_set_euc_p",
-          "line": 441,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "euc_init",
-          "line": 442,
-          "visibility": "public_or_unspecified",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_euc_conf_check_init",
-          "line": 455,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_euc",
-          "line": 467,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "euclidean_rhythm",
-          "line": 495,
-          "visibility": "public_or_unspecified",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_string_to_lgen",
-          "line": 510,
-          "visibility": "internal_by_convention",
-          "locals": [
-            "str_to_check",
-            "cur_str",
-            "lgen_struct",
-            "method"
-          ],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_token_has_backslash?",
-          "line": 560,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_process_rhythm",
-          "line": 562,
-          "visibility": "internal_by_convention",
-          "locals": [
-            "tok"
-          ],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_do_rhythm_string",
-          "line": 578,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_do_gate_string",
-          "line": 587,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "rhythm_generator",
-          "line": 597,
-          "visibility": "public_or_unspecified",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "data_player",
-          "line": 618,
-          "visibility": "public_or_unspecified",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": "number -- out_edo_degree"
-        },
-        {
-          "name": "fraction_music",
-          "line": 651,
-          "visibility": "public_or_unspecified",
-          "locals": [
-            "expansion_struct"
-          ],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "digit_sum_music",
-          "line": 662,
-          "visibility": "public_or_unspecified",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "primes_music",
-          "line": 683,
-          "visibility": "public_or_unspecified",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "do_attack_string",
-          "line": 705,
-          "visibility": "public_or_unspecified",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "do_gain_string",
-          "line": 719,
+          "line": 34,
           "visibility": "public_or_unspecified",
           "locals": [],
           "stack_effect": null,
@@ -2343,7 +1923,7 @@
         },
         {
           "name": "_get_edo_3_2",
-          "line": 763,
+          "line": 248,
           "visibility": "internal_by_convention",
           "locals": [
             "local_edo"
@@ -2354,7 +1934,7 @@
         },
         {
           "name": "_update_note_symbol_tree",
-          "line": 767,
+          "line": 252,
           "visibility": "internal_by_convention",
           "locals": [
             "local_edo"
@@ -2364,19 +1944,29 @@
           "source_stack_comment": null
         },
         {
-          "name": "symbol_to_edo_int",
-          "line": 795,
-          "visibility": "public_or_unspecified",
+          "name": "_symbol_in_edo",
+          "line": 280,
+          "visibility": "internal_by_convention",
           "locals": [
-            "pitch_token"
+            "pitch_token",
+            "tuning"
           ],
           "stack_effect": null,
           "stack_effect_status": "unverified",
           "source_stack_comment": null
         },
         {
-          "name": "_reset_sym_str_ptr",
-          "line": 820,
+          "name": "symbol_to_edo_int",
+          "line": 297,
+          "visibility": "public_or_unspecified",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_protect_value",
+          "line": 299,
           "visibility": "internal_by_convention",
           "locals": [],
           "stack_effect": null,
@@ -2384,8 +1974,8 @@
           "source_stack_comment": null
         },
         {
-          "name": "_process_next_symbol",
-          "line": 824,
+          "name": "_token_has_backslash?",
+          "line": 310,
           "visibility": "internal_by_convention",
           "locals": [],
           "stack_effect": null,
@@ -2393,8 +1983,570 @@
           "source_stack_comment": null
         },
         {
-          "name": "do_symbol_string",
-          "line": 854,
+          "name": "_token_has_equals?",
+          "line": 312,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_token_has_semicolon?",
+          "line": 313,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_token_has_colon?",
+          "line": 314,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_token_has_slash?",
+          "line": 315,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_symbolic_pitch?",
+          "line": 316,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_ratio_octaves",
+          "line": 318,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": "( token relative ) -- ( octaves )",
+          "stack_effect_status": "source-reviewed",
+          "source_stack_comment": "( token relative ) -- ( octaves )"
+        },
+        {
+          "name": "_parse_pitch",
+          "line": 329,
+          "visibility": "internal_by_convention",
+          "locals": [
+            "tok",
+            "previous",
+            "tuning",
+            "in_octaves",
+            "silent",
+            "relative"
+          ],
+          "stack_effect": "( token previous tuning in_octaves ) -- ( pitch emit )",
+          "stack_effect_status": "source-reviewed",
+          "source_stack_comment": "( token previous tuning in_octaves ) -- ( pitch emit )"
+        },
+        {
+          "name": "_reset_gamut_idx",
+          "line": 362,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_update_gamut_idx",
+          "line": 363,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_toggle_gamuts",
+          "line": 365,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_store_gamut_pitch",
+          "line": 377,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": "( octaves ) -- ()",
+          "stack_effect_status": "source-reviewed",
+          "source_stack_comment": "( octaves ) -- ()"
+        },
+        {
+          "name": "_gamut_token",
+          "line": 383,
+          "visibility": "internal_by_convention",
+          "locals": [
+            "tok",
+            "tuning"
+          ],
+          "stack_effect": "( token tuning ) -- ()",
+          "stack_effect_status": "source-reviewed",
+          "source_stack_comment": "( token tuning ) -- ()"
+        },
+        {
+          "name": "frac_to_oct_gamut",
+          "line": 391,
+          "visibility": "public_or_unspecified",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_read_gamut_tokens",
+          "line": 393,
+          "visibility": "internal_by_convention",
+          "locals": [
+            "tok",
+            "tuning"
+          ],
+          "stack_effect": "( token tuning ) -- ()",
+          "stack_effect_status": "source-reviewed",
+          "source_stack_comment": "( token tuning ) -- ()"
+        },
+        {
+          "name": "_load_gamut",
+          "line": 400,
+          "visibility": "internal_by_convention",
+          "locals": [
+            "text",
+            "tuning"
+          ],
+          "stack_effect": "( text tuning ) -- ()",
+          "stack_effect_status": "source-reviewed",
+          "source_stack_comment": "( text tuning ) -- ()"
+        },
+        {
+          "name": "process_fraction_list",
+          "line": 409,
+          "visibility": "public_or_unspecified",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "process_custom_scale",
+          "line": 411,
+          "visibility": "public_or_unspecified",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "set_scale",
+          "line": 426,
+          "visibility": "public_or_unspecified",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "show_scale",
+          "line": 461,
+          "visibility": "public_or_unspecified",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "edo_degree_to_midi",
+          "line": 475,
+          "visibility": "public_or_unspecified",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "edo_degree_to_hz",
+          "line": 515,
+          "visibility": "public_or_unspecified",
+          "locals": [
+            "degree"
+          ],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "make_euc_space",
+          "line": 533,
+          "visibility": "public_or_unspecified",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_get_euc_n",
+          "line": 539,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_get_euc_k",
+          "line": 540,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_get_euc_usr_p",
+          "line": 541,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_get_euc_l",
+          "line": 542,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_get_euc_s",
+          "line": 543,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_get_euc_q",
+          "line": 544,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_get_euc_r",
+          "line": 545,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_get_euc_p",
+          "line": 546,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_set_euc_n",
+          "line": 548,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_set_euc_k",
+          "line": 549,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_set_euc_usr_p",
+          "line": 550,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_set_euc_l",
+          "line": 551,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_set_euc_s",
+          "line": 552,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_set_euc_q",
+          "line": 553,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_set_euc_r",
+          "line": 554,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_set_euc_p",
+          "line": 555,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "euc_init",
+          "line": 557,
+          "visibility": "public_or_unspecified",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_euc_conf_check_init",
+          "line": 570,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_euc",
+          "line": 582,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "euclidean_rhythm",
+          "line": 610,
+          "visibility": "public_or_unspecified",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_pattern_token_to_float",
+          "line": 617,
+          "visibility": "internal_by_convention",
+          "locals": [
+            "tok"
+          ],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_process_rhythm",
+          "line": 622,
+          "visibility": "internal_by_convention",
+          "locals": [
+            "tok"
+          ],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_music_pattern_value",
+          "line": 647,
+          "visibility": "internal_by_convention",
+          "locals": [
+            "pattern",
+            "token"
+          ],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_parse_music_pattern",
+          "line": 653,
+          "visibility": "internal_by_convention",
+          "locals": [
+            "pattern",
+            "token"
+          ],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_reload_music_pattern",
+          "line": 662,
+          "visibility": "internal_by_convention",
+          "locals": [
+            "value",
+            "current",
+            "pattern"
+          ],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_next_music_pattern",
+          "line": 673,
+          "visibility": "internal_by_convention",
+          "locals": [
+            "pattern"
+          ],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_string_to_pattern",
+          "line": 679,
+          "visibility": "internal_by_convention",
+          "locals": [
+            "key",
+            "current",
+            "pattern"
+          ],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_do_rhythm_string",
+          "line": 703,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_do_gate_string",
+          "line": 711,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "rhythm_generator",
+          "line": 720,
+          "visibility": "public_or_unspecified",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "_data_player",
+          "line": 747,
+          "visibility": "internal_by_convention",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "data_player",
+          "line": 780,
+          "visibility": "public_or_unspecified",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": "number -- out_edo_degree"
+        },
+        {
+          "name": "fraction_music",
+          "line": 784,
+          "visibility": "public_or_unspecified",
+          "locals": [
+            "expansion_struct"
+          ],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "digit_sum_music",
+          "line": 796,
+          "visibility": "public_or_unspecified",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "primes_music",
+          "line": 817,
+          "visibility": "public_or_unspecified",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "do_attack_string",
+          "line": 835,
+          "visibility": "public_or_unspecified",
+          "locals": [],
+          "stack_effect": null,
+          "stack_effect_status": "unverified",
+          "source_stack_comment": null
+        },
+        {
+          "name": "do_gain_string",
+          "line": 847,
           "visibility": "public_or_unspecified",
           "locals": [],
           "stack_effect": null,
@@ -2403,7 +2555,7 @@
         },
         {
           "name": "_reset_seq_str_ptr",
-          "line": 906,
+          "line": 879,
           "visibility": "internal_by_convention",
           "locals": [],
           "stack_effect": null,
@@ -2411,20 +2563,8 @@
           "source_stack_comment": null
         },
         {
-          "name": "_ratio_to_edo_delta",
-          "line": 910,
-          "visibility": "internal_by_convention",
-          "locals": [
-            "num",
-            "den"
-          ],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
           "name": "_process_keyval_token",
-          "line": 920,
+          "line": 883,
           "visibility": "internal_by_convention",
           "locals": [
             "tok"
@@ -2435,96 +2575,18 @@
         },
         {
           "name": "_process_duration_token",
-          "line": 926,
+          "line": 889,
           "visibility": "internal_by_convention",
           "locals": [
             "tok"
           ],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_parse_abs_ratio_token",
-          "line": 934,
-          "visibility": "internal_by_convention",
-          "locals": [
-            "tok"
-          ],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_parse_rel_ratio_token",
-          "line": 940,
-          "visibility": "internal_by_convention",
-          "locals": [
-            "tok"
-          ],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_parse_rel_ratio_token_silent",
-          "line": 949,
-          "visibility": "internal_by_convention",
-          "locals": [
-            "tok"
-          ],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_token_has_equals?",
-          "line": 956,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_token_has_semicolon?",
-          "line": 958,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_token_has_colon?",
-          "line": 959,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_token_has_slash?",
-          "line": 960,
-          "visibility": "internal_by_convention",
-          "locals": [],
-          "stack_effect": null,
-          "stack_effect_status": "unverified",
-          "source_stack_comment": null
-        },
-        {
-          "name": "_token_has_letter?",
-          "line": 961,
-          "visibility": "internal_by_convention",
-          "locals": [],
           "stack_effect": null,
           "stack_effect_status": "unverified",
           "source_stack_comment": null
         },
         {
           "name": "_copy_next_token",
-          "line": 962,
+          "line": 897,
           "visibility": "internal_by_convention",
           "locals": [],
           "stack_effect": null,
@@ -2533,7 +2595,7 @@
         },
         {
           "name": "_process_next_event",
-          "line": 998,
+          "line": 933,
           "visibility": "internal_by_convention",
           "locals": [],
           "stack_effect": null,
@@ -2542,7 +2604,7 @@
         },
         {
           "name": "do_seq_string",
-          "line": 1076,
+          "line": 962,
           "visibility": "public_or_unspecified",
           "locals": [],
           "stack_effect": null,
@@ -2626,6 +2688,28 @@
           "stack_effect": null,
           "stack_effect_status": "unverified",
           "source_stack_comment": null
+        },
+        {
+          "name": "_channel_control_key",
+          "line": 89,
+          "visibility": "internal_by_convention",
+          "locals": [
+            "prefix"
+          ],
+          "stack_effect": "( prefix ) -- ( key )",
+          "stack_effect_status": "source-reviewed",
+          "source_stack_comment": "( prefix ) -- ( key )"
+        },
+        {
+          "name": "_resolve_score_key",
+          "line": 94,
+          "visibility": "internal_by_convention",
+          "locals": [
+            "key"
+          ],
+          "stack_effect": "( key ) -- ( file_key )",
+          "stack_effect_status": "source-reviewed",
+          "source_stack_comment": "( key ) -- ( file_key )"
         },
         {
           "name": "_get_duration",
